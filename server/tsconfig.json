@@ -1,0 +1,16 @@
+{
+  // Build config for the server. Only src/ is compiled, so tests
+  // (and vitest/supertest) are never needed by "npm run build".
+  "compilerOptions": {
+    "target": "es2024",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "strict": true,
+    "types": ["node"],
+    "rootDir": "src",
+    "outDir": "../dist/server",
+    "skipLibCheck": true
+  },
+  "include": ["src"],
+  "exclude": ["**/*.test.ts"]
+}

@@ -1,0 +1,10 @@
+{
+  // Typecheck-only config for the tests. Never used by "npm run build".
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true
+  },
+  "include": ["../src", "."],
+  "exclude": []
+}
