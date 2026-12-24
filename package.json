@@ -11,15 +11,19 @@
     "build": "vite build web && tsc -p server/tsconfig.json",
     "start": "node --env-file-if-exists=.env dist/server/index.js",
     "test": "vitest run",
-    "typecheck": "tsc -p server/tsconfig.json --noEmit && tsc -p server/tests/tsconfig.json && tsc -p web/tsconfig.json"
+    "typecheck": "tsc -p server/tsconfig.json --noEmit && tsc -p server/tests/tsconfig.json && tsc -p web/tsconfig.json",
+    "db:migrate": "tsx --env-file-if-exists=.env server/src/scripts/migrate.ts",
+    "db:seed": "tsx --env-file-if-exists=.env server/src/scripts/seed.ts"
   },
   "dependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "express": "^5.3.0",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^7.1.2",
