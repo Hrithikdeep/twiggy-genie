@@ -4,12 +4,23 @@
 import type pg from "pg";
 import type { Db } from "../db/transaction.js";
 import { withTransaction } from "../db/transaction.js";
+import { assertDietSet, assertDishAllowed, checkDish, safetyWarnings } from "../guardrails/dish-safety.js";
+import { safeName } from "../guardrails/sanitize.js";
 import { HttpError } from "../http/errors.js";
 import { travelMinutesBetween } from "./eta.js";
-import { getUserLocation } from "./location.js";
+import { getUserLocation, getUserRules } from "./location.js";
 import { type AddItemInput, MAX_QUANTITY, type SetQuantityInput } from "./schemas.js";
 
 type LockedCart = { id: number; restaurant_id: string | null; version: number };
+
+// The dish columns the safety check needs.
+type DishForCheck = {
+  id: string;
+  name: string;
+  veg_type: string;
+  jain_friendly: boolean;
+  allergens: string[];
+};
 
 // Makes sure the user has a cart row, then locks it until the transaction ends.
 // Two requests for the same cart therefore run one after the other.
@@ -31,24 +42,34 @@ async function touchCart(client: pg.PoolClient, cartId: number, restaurantId: st
   );
 }
 
+// Refuses a dish the user may not eat: diet must be set, and the dish must
+// pass the diet and allergen rules from the CURRENT profile.
+async function assertSafeForUser(client: pg.PoolClient, userId: number, dish: DishForCheck): Promise<void> {
+  const rules = await getUserRules(client, userId);
+  assertDietSet(rules);
+  assertDishAllowed(dish, rules);
+}
+
 export async function getCart(db: Db, userId: number) {
   const cartResult = await db.query<{ version: number }>("SELECT version FROM carts WHERE user_id = $1", [userId]);
   const version = cartResult.rows[0]?.version ?? 0;
+  const rules = await getUserRules(db, userId);
 
-  const itemsResult = await db.query<{
-    dish_id: string;
-    name: string;
-    quantity: number;
-    price: number;
-    prep_minutes: number;
-    restaurant_id: string;
-    restaurant_name: string;
-    city: string;
-    is_open: boolean;
-    lat: number;
-    lng: number;
-  }>(
-    `SELECT ci.dish_id, d.name, ci.quantity, d.price, d.prep_minutes,
+  const itemsResult = await db.query<
+    DishForCheck & {
+      dish_id: string;
+      quantity: number;
+      price: number;
+      prep_minutes: number;
+      restaurant_id: string;
+      restaurant_name: string;
+      city: string;
+      is_open: boolean;
+      lat: number;
+      lng: number;
+    }
+  >(
+    `SELECT ci.dish_id, d.id, d.name, d.veg_type, d.jain_friendly, d.allergens, ci.quantity, d.price, d.prep_minutes,
             r.id AS restaurant_id, r.name AS restaurant_name, r.city, r.is_open, r.lat, r.lng
      FROM carts c
      JOIN cart_items ci ON ci.cart_id = c.id
@@ -61,19 +82,29 @@ export async function getCart(db: Db, userId: number) {
   const rows = itemsResult.rows;
 
   if (rows.length === 0) {
-    return { restaurant: null, items: [], subtotal: 0, eta_minutes: null, version, warnings: [] };
+    return { restaurant: null, items: [], subtotal: 0, eta_minutes: null, version, warnings: safetyWarnings(rules) };
   }
 
   const first = rows[0]; // all items share one restaurant
+  const restaurantName = safeName(first.restaurant_name);
   const user = await getUserLocation(db, userId);
-  const warnings: string[] = [];
+  const warnings = safetyWarnings(rules);
   if (user && first.city !== user.city) {
     warnings.push(
-      `${first.restaurant_name} is in ${first.city}, but your delivery city is ${user.city}. This cart can't be ordered.`,
+      `${restaurantName} is in ${first.city}, but your delivery city is ${user.city}. This cart can't be ordered.`,
     );
   }
   if (!first.is_open) {
-    warnings.push(`${first.restaurant_name} is closed right now. This cart can't be ordered.`);
+    warnings.push(`${restaurantName} is closed right now. This cart can't be ordered.`);
+  }
+  // The profile may have changed since a dish was added.
+  for (const row of rows) {
+    const safety = checkDish(row, rules);
+    if (!safety.allowed) {
+      warnings.push(
+        `${safety.reasons.map((reason) => reason.message).join(" ")} Remove it (set its quantity to 0) before ordering.`,
+      );
+    }
   }
 
   // Cart ETA = the slowest dish to prepare + travel time.
@@ -81,10 +112,10 @@ export async function getCart(db: Db, userId: number) {
   const etaMinutes = user ? prepMinutes + travelMinutesBetween(first, user) : null;
 
   return {
-    restaurant: { id: first.restaurant_id, name: first.restaurant_name, city: first.city, is_open: first.is_open },
+    restaurant: { id: first.restaurant_id, name: restaurantName, city: first.city, is_open: first.is_open },
     items: rows.map((row) => ({
       dish_id: row.dish_id,
-      name: row.name,
+      name: safeName(row.name),
       quantity: row.quantity,
       unit_price: row.price,
       line_total: row.price * row.quantity,
@@ -101,8 +132,9 @@ export async function addItem(pool: pg.Pool, userId: number, input: AddItemInput
   await withTransaction(pool, async (client) => {
     const cart = await lockCart(client, userId);
 
-    const dishResult = await client.query<{ id: string; restaurant_id: string; restaurant_name: string; is_open: boolean }>(
-      `SELECT d.id, d.restaurant_id, r.name AS restaurant_name, r.is_open
+    const dishResult = await client.query<DishForCheck & { restaurant_id: string; restaurant_name: string; is_open: boolean }>(
+      `SELECT d.id, d.name, d.veg_type, d.jain_friendly, d.allergens,
+              d.restaurant_id, r.name AS restaurant_name, r.is_open
        FROM dishes d JOIN restaurants r ON r.id = d.restaurant_id
        WHERE d.id = $1`,
       [input.dish_id],
@@ -111,8 +143,17 @@ export async function addItem(pool: pg.Pool, userId: number, input: AddItemInput
     if (!dish) {
       throw new HttpError(404, `Dish ${input.dish_id} does not exist`, "DISH_NOT_FOUND");
     }
+
+    // Safety comes before ANY change to the cart, so a blocked dish never
+    // changes it, not even with replace_cart.
+    await assertSafeForUser(client, userId, dish);
+
     if (!dish.is_open) {
-      throw new HttpError(409, `${dish.restaurant_name} is closed right now, so its dishes can't be added.`, "RESTAURANT_CLOSED");
+      throw new HttpError(
+        409,
+        `${safeName(dish.restaurant_name)} is closed right now, so its dishes can't be added.`,
+        "RESTAURANT_CLOSED",
+      );
     }
 
     // The cart holds another restaurant's dishes.
@@ -123,7 +164,7 @@ export async function addItem(pool: pg.Pool, userId: number, input: AddItemInput
         ]);
         throw new HttpError(
           409,
-          `Your cart has dishes from ${current.rows[0].name}. A cart can hold dishes from one restaurant only. ` +
+          `Your cart has dishes from ${safeName(current.rows[0].name)}. A cart can hold dishes from one restaurant only. ` +
             "Send replace_cart: true to empty the cart and add this dish.",
           "CART_HAS_OTHER_RESTAURANT",
         );
@@ -161,12 +202,21 @@ export async function setQuantity(pool: pg.Pool, userId: number, dishId: string,
   await withTransaction(pool, async (client) => {
     const cart = await lockCart(client, userId);
 
-    const existing = await client.query("SELECT dish_id FROM cart_items WHERE cart_id = $1 AND dish_id = $2", [
-      cart.id,
-      dishId,
-    ]);
-    if (existing.rows.length === 0) {
+    const existing = await client.query<DishForCheck & { quantity: number }>(
+      `SELECT d.id, d.name, d.veg_type, d.jain_friendly, d.allergens, ci.quantity
+       FROM cart_items ci JOIN dishes d ON d.id = ci.dish_id
+       WHERE ci.cart_id = $1 AND ci.dish_id = $2`,
+      [cart.id, dishId],
+    );
+    const item = existing.rows[0];
+    if (!item) {
       throw new HttpError(404, `Dish ${dishId} is not in your cart`, "ITEM_NOT_IN_CART");
+    }
+
+    // Asking for MORE of a dish is checked again (the profile may have
+    // changed). Reducing or removing an unsafe dish must always work.
+    if (input.quantity > item.quantity) {
+      await assertSafeForUser(client, userId, item);
     }
 
     if (input.quantity === 0) {

@@ -1,4 +1,5 @@
 import type { Db } from "../db/transaction.js";
+import type { Diet } from "../guardrails/diet.js";
 import { HttpError } from "../http/errors.js";
 
 export type UserLocation = {
@@ -26,4 +27,20 @@ export async function requireUserLocation(db: Db, userId: number): Promise<UserL
     throw new HttpError(400, "Set your delivery city in your profile first.", "PROFILE_INCOMPLETE");
   }
   return location;
+}
+
+// The user's safety and money rules, from their profile.
+export type UserRules = {
+  diet: Diet | null; // null = not set yet
+  allergens: string[]; // already normalised when the profile was saved
+  defaultBudget: number | null;
+};
+
+export async function getUserRules(db: Db, userId: number): Promise<UserRules> {
+  const result = await db.query<{ diet: Diet | null; allergens: string[]; default_budget: number | null }>(
+    "SELECT diet, allergens, default_budget FROM users WHERE id = $1",
+    [userId],
+  );
+  const row = result.rows[0];
+  return { diet: row.diet, allergens: row.allergens, defaultBudget: row.default_budget };
 }

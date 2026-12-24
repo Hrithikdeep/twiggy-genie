@@ -5,7 +5,7 @@ import type pg from "pg";
 import { currentUserId, requireUser } from "../auth/require-user.js";
 import { addItem, clearCart, getCart, setQuantity } from "./cart.js";
 import { cancelOrder, createPreview, listOrders, placeOrder, trackOrder } from "./orders.js";
-import { addItemSchema, placeOrderSchema, searchSchema, setQuantitySchema } from "./schemas.js";
+import { addItemSchema, placeOrderSchema, previewSchema, searchSchema, setQuantitySchema } from "./schemas.js";
 import { getMenu, searchRestaurants } from "./search.js";
 
 export function commerceRoutes(pool: pg.Pool): Router {
@@ -36,13 +36,14 @@ export function commerceRoutes(pool: pg.Pool): Router {
     res.json(await clearCart(pool, currentUserId(res)));
   });
 
-  router.post("/orders/preview", auth, async (_req, res) => {
-    res.status(201).json(await createPreview(pool, currentUserId(res)));
+  router.post("/orders/preview", auth, async (req, res) => {
+    // The body is optional here ({} or { max_total }), so a missing body is {}.
+    const body = previewSchema.parse(req.body ?? {});
+    res.status(201).json(await createPreview(pool, currentUserId(res), body));
   });
 
   router.post("/orders", auth, async (req, res) => {
-    const body = placeOrderSchema.parse(req.body);
-    res.status(201).json(await placeOrder(pool, currentUserId(res), body.preview_id));
+    res.status(201).json(await placeOrder(pool, currentUserId(res), placeOrderSchema.parse(req.body)));
   });
 
   router.get("/orders", auth, async (_req, res) => {

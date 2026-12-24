@@ -1,6 +1,7 @@
 // Input schemas for the commerce services. The REST routes use them now and
 // the MCP tools will use the same ones later, so the rules live in one place.
 import { z } from "zod";
+import { DIETS } from "../guardrails/diet.js";
 
 // Query strings arrive as text ("300", "true"); MCP will send real numbers and
 // booleans. These helpers accept both. An empty value counts as "not given".
@@ -10,6 +11,12 @@ function optionalNumber(schema: z.ZodNumber) {
     schema.optional(),
   );
 }
+
+// "peanut, Mustard" (query string) or ["peanut", "Mustard"] (MCP) -> a list.
+const optionalTextList = z.preprocess(
+  (value) => (typeof value === "string" ? value.split(",").filter((part) => part.trim() !== "") : value),
+  z.array(z.string().max(50)).max(30).optional(),
+);
 
 const optionalBoolean = z.preprocess(
   (value) => (value === "true" ? true : value === "false" ? false : value === "" ? undefined : value),
@@ -29,6 +36,10 @@ export const searchSchema = z
     max_eta: optionalNumber(z.number().int().positive()),
     include_closed: optionalBoolean,
     sort: z.enum(["rating", "price", "eta"]).default("rating"),
+    // From what the user says in chat. They can only make the profile rules
+    // stricter, never looser (see searchRestaurants).
+    diet: z.preprocess((value) => (typeof value === "string" ? value.trim().toLowerCase() : value), z.enum(DIETS).optional()),
+    avoid_allergens: optionalTextList,
   })
   .strict();
 export type SearchInput = z.infer<typeof searchSchema>;
@@ -51,9 +62,18 @@ export const setQuantitySchema = z
   .strict();
 export type SetQuantityInput = z.infer<typeof setQuantitySchema>;
 
+export const previewSchema = z
+  .object({
+    max_total: z.number().int().positive().optional(), // for "under 300" requests
+  })
+  .strict();
+export type PreviewInput = z.infer<typeof previewSchema>;
+
 export const placeOrderSchema = z
   .object({
     preview_id: z.string(),
+    // Only counts on a second call, after the server asked about a high total.
+    confirm_again: z.boolean().default(false),
   })
   .strict();
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;

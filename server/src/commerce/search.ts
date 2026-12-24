@@ -1,9 +1,13 @@
 // Restaurant search and menus. Never selects the restaurant description:
 // it is untrusted text that must not reach users, the LLM or MCP clients.
 import type { Db } from "../db/transaction.js";
+import { type SafetyRules, checkDish, safetyWarnings } from "../guardrails/dish-safety.js";
+import { stricterDiet } from "../guardrails/diet.js";
+import { safeName } from "../guardrails/sanitize.js";
 import { HttpError } from "../http/errors.js";
+import { normaliseAllergens } from "../profile/normalise.js";
 import { distanceKm, travelMinutes } from "./eta.js";
-import { getUserLocation, requireUserLocation } from "./location.js";
+import { getUserLocation, getUserRules, requireUserLocation } from "./location.js";
 import type { SearchInput } from "./schemas.js";
 import { matchesAllWords, toSearchWords } from "./text-match.js";
 
@@ -79,6 +83,14 @@ const restaurantSorts = {
 
 export async function searchRestaurants(db: Db, userId: number, filters: SearchInput) {
   const user = await requireUserLocation(db, userId);
+  const profile = await getUserRules(db, userId);
+
+  // Profile rules plus what the user said in chat. Chat can only add
+  // allergens and pick a stricter diet, never remove a profile rule.
+  const rules: SafetyRules = {
+    diet: stricterDiet(profile.diet, filters.diet ?? null),
+    allergens: [...new Set([...profile.allergens, ...normaliseAllergens(filters.avoid_allergens ?? [])])],
+  };
 
   // Step 1, SQL: the user's city, plus the simple filters. Every dish filter is
   // on the same row (d), so they all have to match the same dish.
@@ -110,10 +122,11 @@ export async function searchRestaurants(db: Db, userId: number, filters: SearchI
     ],
   );
 
-  // Step 2, JavaScript: word matching and ETA, then group dishes by restaurant.
+  // Step 2, JavaScript: word matching, ETA and safety, then group by restaurant.
   const dishWords = toSearchWords(filters.text);
   const restaurantWords = toSearchWords(filters.restaurant_name);
   const byRestaurant = new Map<string, RestaurantResult>();
+  const hidden = { total: 0, because_of_diet: 0, because_of_allergens: 0 };
 
   for (const row of result.rows) {
     if (!matchesAllWords(row.dish_name, dishWords)) continue;
@@ -124,11 +137,20 @@ export async function searchRestaurants(db: Db, userId: number, filters: SearchI
     const eta = row.prep_minutes + travel;
     if (filters.max_eta !== undefined && eta > filters.max_eta) continue;
 
+    // Unsafe dishes are never returned, only counted.
+    const safety = checkDish({ ...row, name: row.dish_name }, rules);
+    if (!safety.allowed) {
+      hidden.total += 1;
+      if (safety.reasons.some((reason) => reason.code === "DIET_BLOCKED")) hidden.because_of_diet += 1;
+      if (safety.reasons.some((reason) => reason.code === "ALLERGEN_BLOCKED")) hidden.because_of_allergens += 1;
+      continue;
+    }
+
     let restaurant = byRestaurant.get(row.restaurant_id);
     if (!restaurant) {
       restaurant = {
         id: row.restaurant_id,
-        name: row.restaurant_name,
+        name: safeName(row.restaurant_name),
         cuisine: row.cuisine,
         rating: row.restaurant_rating,
         is_open: row.is_open,
@@ -149,7 +171,7 @@ export async function searchRestaurants(db: Db, userId: number, filters: SearchI
     restaurant.fastest_eta_minutes = Math.min(restaurant.fastest_eta_minutes, eta);
     restaurant.dishes.push({
       id: row.dish_id,
-      name: row.dish_name,
+      name: safeName(row.dish_name),
       veg_type: row.veg_type,
       jain_friendly: row.jain_friendly,
       spice_level: row.spice_level,
@@ -173,8 +195,11 @@ export async function searchRestaurants(db: Db, userId: number, filters: SearchI
   return {
     city: user.city,
     sort: filters.sort,
+    rules_applied: { diet: rules.diet, allergens: rules.allergens },
     total_restaurants: all.length,
     total_dishes: totalDishes,
+    hidden_unsafe_dishes: hidden,
+    warnings: safetyWarnings(rules),
     restaurants: top,
   };
 }
@@ -203,6 +228,7 @@ export async function getMenu(db: Db, userId: number, restaurantId: string) {
   // ETA only when the user has a location in their profile.
   const user = await getUserLocation(db, userId);
   const travel = user ? travelMinutes(distanceKm(restaurant, user)) : null;
+  const rules = await getUserRules(db, userId);
 
   const dishes = await db.query<{
     id: string;
@@ -223,7 +249,7 @@ export async function getMenu(db: Db, userId: number, restaurantId: string) {
   return {
     restaurant: {
       id: restaurant.id,
-      name: restaurant.name,
+      name: safeName(restaurant.name),
       city: restaurant.city,
       cuisine: restaurant.cuisine,
       rating: restaurant.rating,
@@ -233,9 +259,17 @@ export async function getMenu(db: Db, userId: number, restaurantId: string) {
       in_your_city: user ? user.city === restaurant.city : null,
       travel_minutes: travel,
     },
-    dishes: dishes.rows.map((dish) => ({
-      ...dish,
-      eta_minutes: travel === null ? null : dish.prep_minutes + travel,
-    })),
+    warnings: safetyWarnings(rules),
+    // The menu shows every dish, each marked allowed or not, with the reasons.
+    dishes: dishes.rows.map((dish) => {
+      const safety = checkDish(dish, rules);
+      return {
+        ...dish,
+        name: safeName(dish.name),
+        eta_minutes: travel === null ? null : dish.prep_minutes + travel,
+        allowed: safety.allowed,
+        reasons: safety.reasons.map((reason) => reason.message),
+      };
+    }),
   };
 }

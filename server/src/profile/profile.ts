@@ -1,9 +1,9 @@
 import type pg from "pg";
 import { z } from "zod";
 import { HttpError } from "../http/errors.js";
+import { DIETS } from "../guardrails/diet.js";
 import { CITIES, normaliseAllergens, normaliseCity } from "./normalise.js";
 
-export const DIETS = ["veg", "jain", "eggetarian", "nonveg"] as const;
 export const dietSchema = z.enum(DIETS);
 
 // What a caller gives us (before cleaning).

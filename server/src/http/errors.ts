@@ -5,14 +5,17 @@ import { safeErrorMessage } from "../db/pool.js";
 // Throw this from any route or service to send a clean JSON error.
 // code is an optional machine-readable name (like "PREVIEW_EXPIRED") that
 // apps and AI agents can check instead of reading the message.
+// details are extra fields added to the JSON (like the total or the reasons).
 export class HttpError extends Error {
   status: number;
   code?: string;
+  details?: Record<string, unknown>;
 
-  constructor(status: number, message: string, code?: string) {
+  constructor(status: number, message: string, code?: string, details?: Record<string, unknown>) {
     super(message);
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 
@@ -20,7 +23,11 @@ export class HttpError extends Error {
 // clean JSON. Stack traces are never sent to the client.
 export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   if (error instanceof HttpError) {
-    res.status(error.status).json(error.code ? { error: error.message, code: error.code } : { error: error.message });
+    res.status(error.status).json({
+      ...error.details,
+      error: error.message,
+      ...(error.code ? { code: error.code } : {}),
+    });
     return;
   }
 
