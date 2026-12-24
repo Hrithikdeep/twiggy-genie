@@ -2,6 +2,7 @@ import path from "node:path";
 import express from "express";
 import type pg from "pg";
 import { authRoutes } from "./auth/routes.js";
+import { commerceRoutes } from "./commerce/routes.js";
 import { evalRoutes } from "./eval/routes.js";
 import { errorHandler, HttpError } from "./http/errors.js";
 import { profileRoutes } from "./profile/routes.js";
@@ -36,6 +37,7 @@ export function createApp(pool: pg.Pool, options: AppOptions = {}) {
   app.use("/api", authRoutes(pool, options.authRateLimit ?? 10));
   app.use("/api", profileRoutes(pool));
   app.use("/api", evalRoutes(pool));
+  app.use("/api", commerceRoutes(pool));
 
   // Any other /api path: JSON 404 instead of the React page.
   app.use("/api", () => {

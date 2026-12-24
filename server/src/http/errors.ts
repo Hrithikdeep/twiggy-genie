@@ -2,13 +2,17 @@ import type { ErrorRequestHandler } from "express";
 import { z } from "zod";
 import { safeErrorMessage } from "../db/pool.js";
 
-// Throw this from any route to send a clean JSON error with a status code.
+// Throw this from any route or service to send a clean JSON error.
+// code is an optional machine-readable name (like "PREVIEW_EXPIRED") that
+// apps and AI agents can check instead of reading the message.
 export class HttpError extends Error {
   status: number;
+  code?: string;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -16,7 +20,7 @@ export class HttpError extends Error {
 // clean JSON. Stack traces are never sent to the client.
 export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   if (error instanceof HttpError) {
-    res.status(error.status).json({ error: error.message });
+    res.status(error.status).json(error.code ? { error: error.message, code: error.code } : { error: error.message });
     return;
   }
 
