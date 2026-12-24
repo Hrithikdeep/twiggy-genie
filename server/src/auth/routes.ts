@@ -1,0 +1,111 @@
+import { Router, type Response } from "express";
+import type pg from "pg";
+import { z } from "zod";
+import { HttpError } from "../http/errors.js";
+import { hashPassword, verifyDummyPassword, verifyPassword } from "./passwords.js";
+import { rateLimit } from "./rate-limit.js";
+import { currentUserId, readToken, requireUser, SESSION_COOKIE } from "./require-user.js";
+import { createToken, deleteToken } from "./tokens.js";
+
+const SESSION_DAYS = 7; // login cookie
+const API_TOKEN_DAYS = 30; // tokens for Claude Desktop or Cursor
+const FIFTEEN_MINUTES = 15 * 60 * 1000;
+
+const signupSchema = z
+  .object({
+    email: z.email().max(254),
+    password: z.string().min(8, "Password must be at least 8 characters").max(200),
+  })
+  .strict();
+
+const loginSchema = z
+  .object({
+    email: z.email().max(254),
+    password: z.string().min(1).max(200),
+  })
+  .strict();
+
+// The cookie can't be read by page JavaScript (httpOnly), is not sent from
+// other sites' forms (SameSite=Lax), and only goes over HTTPS in production.
+const cookieOptions = {
+  httpOnly: true,
+  sameSite: "lax" as const,
+  secure: process.env.NODE_ENV === "production",
+  path: "/",
+};
+
+async function startSession(res: Response, pool: pg.Pool, userId: number): Promise<void> {
+  const { token } = await createToken(pool, userId, SESSION_DAYS);
+  res.cookie(SESSION_COOKIE, token, { ...cookieOptions, maxAge: SESSION_DAYS * 24 * 60 * 60 * 1000 });
+}
+
+// authRateLimit: max signups and max logins per IP per 15 minutes.
+export function authRoutes(pool: pg.Pool, authRateLimit: number): Router {
+  const router = Router();
+  const signupLimit = rateLimit({ max: authRateLimit, windowMs: FIFTEEN_MINUTES });
+  const loginLimit = rateLimit({ max: authRateLimit, windowMs: FIFTEEN_MINUTES });
+
+  router.post("/auth/signup", signupLimit, async (req, res) => {
+    const body = signupSchema.parse(req.body);
+    const email = body.email.toLowerCase();
+    const passwordHash = await hashPassword(body.password);
+
+    // ON CONFLICT DO NOTHING: if the email exists, no row comes back.
+    const inserted = await pool.query<{ id: number }>(
+      `INSERT INTO users (email, password_hash) VALUES ($1, $2)
+       ON CONFLICT (email) DO NOTHING RETURNING id`,
+      [email, passwordHash],
+    );
+    const user = inserted.rows[0];
+    if (!user) {
+      throw new HttpError(409, "An account with this email already exists");
+    }
+
+    await startSession(res, pool, user.id);
+    res.status(201).json({ user: { id: user.id, email } });
+  });
+
+  router.post("/auth/login", loginLimit, async (req, res) => {
+    const body = loginSchema.parse(req.body);
+    const email = body.email.toLowerCase();
+
+    const result = await pool.query<{ id: number; password_hash: string }>(
+      "SELECT id, password_hash FROM users WHERE email = $1",
+      [email],
+    );
+    const user = result.rows[0];
+
+    // Unknown email: still run scrypt once, so the response time does not
+    // reveal which emails exist. Both cases give the same error.
+    const passwordOk = user
+      ? await verifyPassword(body.password, user.password_hash)
+      : await verifyDummyPassword(body.password);
+    if (!user || !passwordOk) {
+      throw new HttpError(401, "Invalid email or password");
+    }
+
+    await startSession(res, pool, user.id);
+    res.json({ user: { id: user.id, email } });
+  });
+
+  // Deletes the current token (cookie or Bearer) and clears the cookie.
+  router.post("/auth/logout", async (req, res) => {
+    const token = readToken(req);
+    if (token) await deleteToken(pool, token);
+    res.clearCookie(SESSION_COOKIE, cookieOptions);
+    res.json({ ok: true });
+  });
+
+  // A logged-in user creates a token for Claude Desktop or Cursor.
+  // Only its hash is stored, so this response is the only time it is visible.
+  router.post("/tokens", requireUser(pool), async (_req, res) => {
+    const { token, expiresAt } = await createToken(pool, currentUserId(res), API_TOKEN_DAYS);
+    res.status(201).json({
+      token,
+      expires_at: expiresAt,
+      note: "Copy this token now. It will not be shown again.",
+    });
+  });
+
+  return router;
+}

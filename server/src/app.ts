@@ -1,21 +1,52 @@
 import path from "node:path";
 import express from "express";
+import type pg from "pg";
+import { authRoutes } from "./auth/routes.js";
+import { evalRoutes } from "./eval/routes.js";
+import { errorHandler, HttpError } from "./http/errors.js";
+import { profileRoutes } from "./profile/routes.js";
 
 // The React build lives here after "npm run build".
 // "npm start" runs from the project root, so this path is relative to the root.
 const webBuildDir = path.resolve("dist/web");
 
+export type AppOptions = {
+  // Max signups and max logins per IP per 15 minutes. Tests raise it.
+  authRateLimit?: number;
+};
+
 // createApp builds the Express app without starting it.
-// index.ts starts it; the test uses it directly, without opening a port.
-export function createApp() {
+// index.ts starts it with the main database; tests pass the test database.
+export function createApp(pool: pg.Pool, options: AppOptions = {}) {
   const app = express();
+
+  // On Render, a proxy sits in front of the app. Trusting one proxy makes
+  // req.ip the real user's IP, so each user gets their own rate limit.
+  if (process.env.NODE_ENV === "production") {
+    app.set("trust proxy", 1);
+  }
+
+  // Reads JSON request bodies into req.body. Small limit: our bodies are tiny.
+  app.use(express.json({ limit: "20kb" }));
 
   app.get("/health", (_req, res) => {
     res.json({ status: "ok" });
   });
 
+  app.use("/api", authRoutes(pool, options.authRateLimit ?? 10));
+  app.use("/api", profileRoutes(pool));
+  app.use("/api", evalRoutes(pool));
+
+  // Any other /api path: JSON 404 instead of the React page.
+  app.use("/api", () => {
+    throw new HttpError(404, "Not found");
+  });
+
   // Serves index.html and the JS/CSS files made by Vite.
   app.use(express.static(webBuildDir));
+
+  // Must be last: turns every error into clean JSON.
+  app.use(errorHandler);
 
   return app;
 }

@@ -10,7 +10,7 @@
     "dev": "concurrently --names server,web \"tsx watch --env-file-if-exists=.env server/src/index.ts\" \"vite web\"",
     "build": "vite build web && tsc -p server/tsconfig.json",
     "start": "node --env-file-if-exists=.env dist/server/index.js",
-    "test": "vitest run",
+    "test": "vitest run --no-file-parallelism",
     "typecheck": "tsc -p server/tsconfig.json --noEmit && tsc -p server/tests/tsconfig.json && tsc -p web/tsconfig.json",
     "db:migrate": "tsx --env-file-if-exists=.env server/src/scripts/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env server/src/scripts/seed.ts"
@@ -27,7 +27,8 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^7.1.2",
-    "vite": "^8.4.6"
+    "vite": "^8.4.6",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/supertest": "^7.2.1",

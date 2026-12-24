@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import type pg from "pg";
+import { runMigrations } from "../src/db/migrate.js";
 import { createPool, safeErrorMessage } from "../src/db/pool.js";
+import { seedDatabase } from "../src/db/seed.js";
 
 const TEST_DATABASE_NAME = "twiggy_test";
 
@@ -43,4 +45,15 @@ export async function connectToTestDatabase(): Promise<pg.Pool> {
 export async function resetTestDatabase(pool: pg.Pool): Promise<void> {
   await pool.query("DROP SCHEMA public CASCADE");
   await pool.query("CREATE SCHEMA public");
+}
+
+// Connect, wipe, migrate and seed: a fresh test database for one test file.
+// Test files run one at a time (npm test uses --no-file-parallelism), so they
+// never wipe the database under each other.
+export async function prepareTestDatabase(): Promise<pg.Pool> {
+  const pool = await connectToTestDatabase();
+  await resetTestDatabase(pool);
+  await runMigrations(pool);
+  await seedDatabase(pool);
+  return pool;
 }
