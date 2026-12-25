@@ -17,7 +17,7 @@ export type ToolItem = {
 };
 
 export type ChatItem =
-  | { kind: "user"; id: string; text: string }
+  | { kind: "user"; id: string; text: string; spoken?: boolean } // spoken = sent by voice, shown as heard
   | { kind: "assistant"; id: string; text: string }
   | ToolItem
   | { kind: "preview"; id: string; preview: Preview }

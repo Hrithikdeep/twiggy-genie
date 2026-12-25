@@ -137,6 +137,16 @@ describe("POST /api/chat basics", () => {
     expect(results(second.events, "update_cart_item")[0].result.items[0].quantity).toBe(2);
   });
 
+  it("labels the cart as 'right now' and passes the numbers said in the latest message", async () => {
+    const token = await newToken({ diet: "nonveg", city: "Hyderabad" });
+    current = scriptedModel([add("D0001"), text("Added.")]);
+    await say(token, "Do chicken biryani bhej do");
+
+    expect(systemText(current.prompts[0])).toContain('"said_in_latest_message":{"quantities":[{"quantity":2,"of":"chicken biryani"}]}');
+    expect(systemText(current.prompts[1])).toContain('"cart_right_now":{');
+    expect(systemText(current.prompts[1])).toContain("ALREADY includes what you added in this message");
+  });
+
   it("GET /api/chat/:id returns the stored messages", async () => {
     const token = await newToken({ diet: "veg", city: "Bengaluru" });
     current = scriptedModel([add("D0001"), text("Added.")]);
@@ -190,6 +200,23 @@ describe("confirmation gate", () => {
     // After the order the cart is empty, and the UI is told.
     const cartEvents = yes.events.filter((event) => event.event === "cart");
     expect(cartEvents.at(-1)?.data.cart.items).toEqual([]);
+  });
+
+  it("a spoken yes in Devanagari places the order only in a message after the preview", async () => {
+    const token = await newToken({ diet: "veg", city: "Bengaluru" });
+    const before = await orderCount();
+
+    // Spoken Hindi: preview and place in the same message are refused.
+    current = scriptedModel([add("D0001"), preview(), placeLatest(), text("क्या मैं ऑर्डर कर दूँ?")]);
+    const first = await say(token, "एक मसाला डोसा, हाँ ऑर्डर कर दो");
+    expect(results(first.events, "place_order")[0]).toMatchObject({ ok: false, error: { code: "USER_NOT_CONFIRMED" } });
+    expect(await orderCount()).toBe(before);
+
+    // The next spoken message "हाँ, ऑर्डर कर दो" is a clear yes.
+    current.push(placeLatest(), text("ऑर्डर हो गया।"));
+    const yes = await say(token, "हाँ, ऑर्डर कर दो", first.conversationId);
+    expect(results(yes.events, "place_order")[0]).toMatchObject({ ok: true, result: { status: "PLACED" } });
+    expect(await orderCount()).toBe(before + 1);
   });
 
   it("accepts only the LATEST preview of this conversation", async () => {

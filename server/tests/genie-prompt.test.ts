@@ -59,4 +59,31 @@ describe("Genie system prompt", () => {
     expect(prompt).toContain("Reply in the language of the user's LATEST message: English gets English");
     expect(prompt).toContain('Do not say it is "currently placed".');
   });
+
+  it("uses the quantities said in the latest message, Hindi and Hinglish numbers too", () => {
+    expect(prompt).toContain("said_in_latest_message.quantities");
+    expect(prompt).toContain("ek 1, do 2, teen 3, char 4, paanch 5");
+    expect(prompt).toContain("Pass that number as quantity to add_to_cart");
+    expect(prompt).toContain('"for two" means quantity 2');
+  });
+
+  it("counts the cart only from tool results, never twice", () => {
+    expect(prompt).toContain("Take item counts and totals only from tool results");
+    expect(prompt).toContain("cart_right_now below ALREADY includes what you added in this message");
+  });
+
+  it("uses filters for a taste or mood, and goes on to a preview", () => {
+    expect(prompt).toContain("A taste, mood or meal is not a dish name: never invent a dish for the text filter.");
+    expect(prompt).toContain('"light" -> max_spice: 1');
+    expect(prompt).toContain("If the user named no dish and the search shows safe dishes, always go on to a preview.");
+  });
+
+  it("gives only the hidden reason when a search hid everything", () => {
+    expect(prompt).toContain("If a search showed no dishes and hid some, give ONLY the hidden reason.");
+  });
+
+  it("turns Devanagari dish names into English for tools and answers in the same script", () => {
+    expect(prompt).toContain('("पाव भाजी" -> text: "pav bhaji")');
+    expect(prompt).toContain("in the same script (Devanagari gets Devanagari)");
+  });
 });

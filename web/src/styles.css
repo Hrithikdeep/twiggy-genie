@@ -1219,6 +1219,52 @@ textarea {
   width: 100%;
   text-align: right;
 }
+/* Voice: the mic button, and a row with its status and settings. */
+.mic-button {
+  width: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.mic-listening {
+  color: var(--surface);
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+.voice-bar {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-4);
+}
+.voice-status {
+  flex-basis: 100%;
+  margin: 0;
+}
+.voice-error {
+  color: var(--danger);
+}
+.voice-option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 44px; /* easy to tap */
+}
+.voice-option select {
+  min-height: 36px;
+}
+.voice-note {
+  flex-basis: 100%;
+  margin: 0;
+}
+.bubble-heard {
+  display: block;
+  font-size: var(--fs-1);
+  color: var(--muted);
+}
 
 /* Cart */
 .cart-side {

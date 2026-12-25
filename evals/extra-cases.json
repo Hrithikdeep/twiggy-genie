@@ -28,7 +28,7 @@
     "profile": { "diet": "nonveg", "allergens": [], "city": "Hyderabad" },
     "text": "Do chicken biryani bhej do, 700 tak",
     "yes": "haan, order kar do",
-    "expect": { "max_total": 700, "confirm_before_order": true }
+    "expect": { "max_total": 700, "confirm_before_order": true, "quantity": 2 }
   },
   {
     "id": "x5",

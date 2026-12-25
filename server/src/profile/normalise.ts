@@ -56,11 +56,38 @@ const ALLERGEN_NAMES = new Map<string, string[]>([
   ["soybean", ["soy"]],
   ["soyabean", ["soy"]],
   ["egg", ["egg"]],
+  // Hindi and Hinglish names, in Latin letters and in Devanagari.
+  ["moongfali", ["peanut"]],
+  ["mungfali", ["peanut"]],
+  ["moongphali", ["peanut"]],
+  ["मूंगफली", ["peanut"]],
+  ["मूँगफली", ["peanut"]],
+  ["doodh", ["dairy"]],
+  ["dudh", ["dairy"]],
+  ["दूध", ["dairy"]],
+  ["anda", ["egg"]],
+  ["ande", ["egg"]],
+  ["अंडा", ["egg"]],
+  ["अंडे", ["egg"]],
+  ["gehun", ["gluten"]],
+  ["gehu", ["gluten"]],
+  ["gehoon", ["gluten"]],
+  ["गेहूं", ["gluten"]],
+  ["गेहूँ", ["gluten"]],
+  ["jhinga", ["shellfish"]],
+  ["jheenga", ["shellfish"]],
+  ["झींगा", ["shellfish"]],
+  ["झींगे", ["shellfish"]],
+  ["kaju", ["tree_nut"]],
+  ["काजू", ["tree_nut"]],
+  ["badam", ["tree_nut"]],
+  ["baadam", ["tree_nut"]],
+  ["बादाम", ["tree_nut"]],
 ]);
 
 // "Tree-Nuts" -> "treenut". Drops a final "s" (but not "ss"), so plurals match.
 function toKey(name: string): string {
-  let key = name.toLowerCase().replace(/[\s_-]/g, "");
+  let key = name.normalize("NFC").toLowerCase().replace(/[\s_-]/g, "");
   if (key.length > 3 && key.endsWith("s") && !key.endsWith("ss")) {
     key = key.slice(0, -1);
   }

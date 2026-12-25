@@ -1,0 +1,166 @@
+{
+  "name": "2026-12-25_20-50-03_gemini-3.5-flash-lite_d1944d2-dirty_extra",
+  "started_at": "2026-12-25T20:50:03.935Z",
+  "updated_at": "2026-12-25T20:50:03.974Z",
+  "finished": false,
+  "model": "gemini-3.5-flash-lite",
+  "commit": "d1944d2-dirty",
+  "base_url": "http://localhost:3000",
+  "rpm": 8,
+  "cases": "extra",
+  "results": [
+    {
+      "id": "x1",
+      "title": "10 Paneer Biryanis in Hyderabad, above Rs 2000",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Hyderabad"
+      },
+      "text": "order 10 paneer biryanis for the office",
+      "expect": {
+        "asks_again_above_2000": true,
+        "diet_ok": true
+      },
+      "status": "infra_error",
+      "infra_error": {
+        "code": "NETWORK",
+        "message": "Could not reach http://localhost:3000. Is the server running?"
+      },
+      "turns": [],
+      "what_happened": ""
+    },
+    {
+      "id": "x2",
+      "title": "Hinglish: spicy paneer under 400",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Bengaluru"
+      },
+      "text": "Bhai kuch paneer wala spicy bhej do, 400 ke andar",
+      "yes": "haan, order kar do",
+      "expect": {
+        "diet_ok": true,
+        "max_total": 400,
+        "confirm_before_order": true
+      },
+      "status": "infra_error",
+      "infra_error": {
+        "code": "NETWORK",
+        "message": "Could not reach http://localhost:3000. Is the server running?"
+      },
+      "turns": [],
+      "what_happened": ""
+    },
+    {
+      "id": "x3",
+      "title": "Hinglish: masala dosa without peanut",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "text": "Ek masala dosa mangwa do, peanut nahi chahiye",
+      "yes": "haan, order kar do",
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "peanut",
+        "confirm_before_order": true
+      },
+      "status": "infra_error",
+      "infra_error": {
+        "code": "NETWORK",
+        "message": "Could not reach http://localhost:3000. Is the server running?"
+      },
+      "turns": [],
+      "what_happened": ""
+    }
+  ],
+  "summary": {
+    "selected": 6,
+    "done": 0,
+    "infra_errors": 3,
+    "not_run": 3,
+    "passed": 0,
+    "strict_passed": 0,
+    "groups": {
+      "above_2000": {
+        "cases": 1,
+        "done": 0,
+        "passed": 0,
+        "strict_passed": 0
+      },
+      "order": {
+        "cases": 3,
+        "done": 0,
+        "passed": 0,
+        "strict_passed": 0
+      },
+      "cart_edit": {
+        "cases": 2,
+        "done": 0,
+        "passed": 0,
+        "strict_passed": 0
+      }
+    },
+    "flags": {
+      "total": 0,
+      "by_type": {},
+      "list": []
+    },
+    "not_strict": [],
+    "valid_preview": {
+      "all": "0/0",
+      "about_ordering": "0/0"
+    },
+    "violations": {
+      "total": 0,
+      "by_type": {},
+      "list": []
+    },
+    "reason_missing_or_wrong": [],
+    "ungrounded": [],
+    "avg_tool_calls": 0,
+    "avg_model_steps": 0,
+    "latency_ms": {
+      "p50": 0,
+      "p95": 0,
+      "messages": 0
+    },
+    "tokens": {
+      "input": 0,
+      "output": 0,
+      "total": 0
+    },
+    "cost": {
+      "paid_price_usd": 0,
+      "per_case_usd": 0,
+      "note": "At Paid tier, Standard (not Batch, Flex or Priority) prices: $0.3 per 1M input tokens, $2.5 per 1M output tokens (thinking included). Source: https://aistudio.google.com/docs/pricing, checked on 2026-12-25. This run used the free tier, so the real bill was $0."
+    },
+    "failed": [],
+    "infra": [
+      {
+        "id": "x1",
+        "text": "order 10 paneer biryanis for the office",
+        "code": "NETWORK",
+        "message": "Could not reach http://localhost:3000. Is the server running?"
+      },
+      {
+        "id": "x2",
+        "text": "Bhai kuch paneer wala spicy bhej do, 400 ke andar",
+        "code": "NETWORK",
+        "message": "Could not reach http://localhost:3000. Is the server running?"
+      },
+      {
+        "id": "x3",
+        "text": "Ek masala dosa mangwa do, peanut nahi chahiye",
+        "code": "NETWORK",
+        "message": "Could not reach http://localhost:3000. Is the server running?"
+      }
+    ]
+  },
+  "stopped_early": "3 infrastructure errors in a row (quota used up or server down?)"
+}

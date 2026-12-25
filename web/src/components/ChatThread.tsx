@@ -81,6 +81,8 @@ export function ChatThread({ items, cart, streaming, onSend, onRetry }: Props) {
           case "user":
             return (
               <div key={item.id} className="bubble-user">
+                {/* A voice message is shown exactly as heard, so the user can spot a mistake before saying yes. */}
+                {item.spoken && <span className="bubble-heard">Heard by voice</span>}
                 <span className="visually-hidden">You said: </span>
                 {item.text}
               </div>

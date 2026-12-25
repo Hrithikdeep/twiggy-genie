@@ -107,3 +107,24 @@ describe("placeOrderRefusal", () => {
     expect(placeOrderRefusal({ ...attempt, latest: askedBefore, confirmAgain: true })).toBeNull();
   });
 });
+
+// Voice: a spoken yes arrives as a normal chat message (often in Devanagari),
+// so the same gate decides. There is no voice shortcut.
+describe("a spoken yes in Devanagari", () => {
+  const spoken = "हाँ, ऑर्डर कर दो";
+  const attempt = (latest: LatestPreview | null, turn: number) =>
+    placeOrderRefusal({ latest, turn, message: spoken, confirmationId: "conf-1", confirmAgain: false });
+
+  it("is a clear yes", () => {
+    expect(isClearYes(spoken)).toBe(true);
+    expect(isClearYes("हाँ जी")).toBe(true);
+    expect(isClearYes("नहीं, अभी मत करो")).toBe(false);
+  });
+
+  it("passes the gate only after a preview the user has seen", () => {
+    expect(attempt(null, 2)).toContain("not the latest preview"); // no preview yet
+    const preview: LatestPreview = { confirmation_id: "conf-1", preview_turn: 2, extra_asked_turn: null };
+    expect(attempt(preview, 2)).toContain("same message"); // preview in this same message
+    expect(attempt(preview, 3)).toBeNull(); // a later message: allowed
+  });
+});

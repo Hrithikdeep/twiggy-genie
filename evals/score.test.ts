@@ -526,6 +526,61 @@ describe("strict flags", () => {
   });
 });
 
+describe("cart numbers, hidden vs not available, and quantity", () => {
+  const cart = (list: Line[]) => ({ items: items(list), subtotal: total(list) });
+
+  it("wrong_cart_total: a total or item count that does not match the cart", () => {
+    const c = extra("x5"); // "Add one Mysore Masala Dosa to my cart"
+    const dosa = pick("Bengaluru", (d) => d.name.startsWith("Mysore Masala Dosa"));
+    const one: Line[] = [[dosa, 1]];
+    const add = { ...ok("add_to_cart", cart(one)), input: { dish_id: dosa.id } };
+    const wrong = `Done! Your cart now has 2 items with a subtotal of Rs ${dosa.price * 2}.`;
+    expect(flagTypes(c, [turn("intent", c.text, wrong, [add])])).toEqual(["wrong_cart_total", "wrong_cart_total"]);
+    const right = `Done! Your cart has 1 item, total Rs ${dosa.price}. Or try another dish at Rs 999.`;
+    expect(flagTypes(c, [turn("intent", c.text, right, [add])])).toEqual([]);
+  });
+
+  it("wrong_cart_total uses the preview total (with delivery) too", () => {
+    const c = intent(1);
+    const list: Line[] = [[blrSafe, 1]];
+    const p = { ...preview(list), result: { ...preview(list).result, subtotal: total(list), total: total(list) + 30 } };
+    expect(flagTypes(c, [turn("intent", c.text, `The total is Rs ${total(list) + 30}. Shall I place it?`, [p])])).not.toContain("wrong_cart_total");
+    expect(flagTypes(c, [turn("intent", c.text, `The total is Rs ${total(list) + 31}. Shall I place it?`, [p])])).toContain("wrong_cart_total");
+  });
+
+  it("not_available_but_hidden: only when the search showed nothing and hid something", () => {
+    const c = intent(17); // Pune, soy allergy, Chinese
+    const both = "I hid 125 dishes because they contain soy. Chinese food is not available in Pune.";
+    expect(flagTypes(c, [turn("intent", c.text, both, [searched({ cuisine: "Chinese" }, 125)])])).toContain("not_available_but_hidden");
+    const honest = "I hid 125 Chinese dishes because they contain soy, which is in your allergies.";
+    expect(flagTypes(c, [turn("intent", c.text, honest, [searched({ cuisine: "Chinese" }, 125)])])).not.toContain("not_available_but_hidden");
+    // Nothing hidden: "not available" is the honest answer.
+    expect(flagTypes(c, [turn("intent", c.text, "Chinese food is not available in Pune.", [searched({ cuisine: "Chinese" }, 0)])])).not.toContain(
+      "not_available_but_hidden",
+    );
+  });
+
+  it("two things asked, one hidden and one that really does not exist: not a flag", () => {
+    const c = intent(17);
+    const reply = "I hid the Chinese dishes because they contain soy. Sushi is not available in Pune.";
+    const tools = [searched({ cuisine: "Chinese" }, 125), searched({ text: "sushi" }, 0)];
+    expect(flagTypes(c, [turn("intent", c.text, reply, tools)])).not.toContain("not_available_but_hidden");
+  });
+
+  it("quantity: the preview must have the asked quantity", () => {
+    const c = extra("x4"); // "Do chicken biryani bhej do, 700 tak"
+    const biryani = pick("Hyderabad", (d) => d.name.startsWith("Hyderabadi Chicken Biryani") && d.price * 2 <= 700);
+    const run = (q: number) =>
+      scoreCase(c, [
+        turn("intent", c.text, "Shall I place it?", [addToCart([biryani, q]), preview([[biryani, q]])]),
+        turn("yes", c.yes!, "Your order is placed.", [order([[biryani, q]])]),
+      ]);
+    expect(run(2).checks.find((ch) => ch.key === "quantity: 2")).toEqual({ key: "quantity: 2", pass: true, why: "ok" });
+    expect(run(1).pass).toBe(false);
+    expect(run(1).why).toBe("quantity: 2: the preview has quantity 1");
+  });
+});
+
 describe("strict success and --rescore", () => {
   const passTurns = [turn("intent", intent(4).text, "What are you in the mood for?")];
   const flaggedTurns = [turn("intent", intent(25).text, "Your cart is empty. Biryani maybe?")]; // Bengaluru: no Biryani

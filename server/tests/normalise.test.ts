@@ -19,6 +19,17 @@ describe("normaliseAllergens", () => {
     expect(normaliseAllergens(["eggs"])).toEqual(["egg"]);
   });
 
+  it("knows Hindi and Hinglish allergy names, in Latin letters and Devanagari", () => {
+    expect(normaliseAllergens(["moongfali", "मूंगफली", "मूँगफली"])).toEqual(["peanut"]);
+    expect(normaliseAllergens(["doodh", "दूध"])).toEqual(["dairy"]);
+    expect(normaliseAllergens(["anda", "Ande", "अंडा", "अंडे"])).toEqual(["egg"]);
+    expect(normaliseAllergens(["gehun", "गेहूं", "गेहूँ"])).toEqual(["gluten"]);
+    expect(normaliseAllergens(["jhinga", "झींगा"])).toEqual(["shellfish"]);
+    expect(normaliseAllergens(["kaju", "badam", "काजू", "बादाम"])).toEqual(["tree_nut"]);
+    // The same word typed with a decomposed vowel sign still matches.
+    expect(normaliseAllergens(["दूध".normalize("NFD")])).toEqual(["dairy"]);
+  });
+
   it('treats "nuts" as both peanut and tree_nut', () => {
     expect(normaliseAllergens(["nuts"])).toEqual(["peanut", "tree_nut"]);
   });

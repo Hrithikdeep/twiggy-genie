@@ -4,6 +4,7 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 import { dynamicTool, jsonSchema, type JSONSchema7, type ToolSet } from "ai";
 import type pg from "pg";
 import { placeOrderRefusal } from "./gate.js";
+import { quantitiesInMessage } from "./numbers.js";
 import {
   type Conversation,
   latestPreview,
@@ -138,6 +139,11 @@ export async function currentData(turn: GenieTurn): Promise<object> {
   return {
     profile,
     said_in_this_chat: { diet: turn.conversation.diet, avoid_allergens: turn.conversation.avoid_allergens },
-    cart: cart ?? { error: { code: "CART_UNAVAILABLE", message: "The cart could not be read." } },
+    // Numbers in the latest message, each with its food words ("do chicken biryani" -> 2).
+    said_in_latest_message: { quantities: quantitiesInMessage(turn.message) },
+    // Named so the model never adds a dish it just added a second time.
+    cart_right_now: cart ?? { error: { code: "CART_UNAVAILABLE", message: "The cart could not be read." } },
+    cart_note:
+      "cart_right_now is the cart after every tool call so far, so it ALREADY includes what you added in this message. Do not count those items again.",
   };
 }

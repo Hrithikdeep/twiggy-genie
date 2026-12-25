@@ -52,7 +52,9 @@ export const searchInput = z.object({
     .optional()
     .describe(
       'Words in the DISH NAME only, e.g. "paneer biryani" or "dosa". Every word must match. ' +
-        'It does not search cuisines: for "Chinese food" use cuisine instead.',
+        'It does not search cuisines: for "Chinese food" use cuisine instead. Never put a taste, mood or meal here ' +
+        '("light", "spicy", "lunch", "dinner"): use max_spice, min_spice, veg, max_price or sort instead. ' +
+        'Write dish names in English, even when the user wrote Hindi ("पाव भाजी" -> "pav bhaji").',
     ),
   restaurant_name: z.string().trim().max(100).optional().describe("Words in the restaurant name, e.g. \"dosa junction\"."),
   cuisine: z

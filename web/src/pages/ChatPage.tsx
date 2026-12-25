@@ -8,9 +8,37 @@ import { Composer } from "../components/Composer.js";
 import { Loading } from "../components/States.js";
 import { cartRuleHint, rulesInForce } from "../lib/rules.js";
 import { useChat } from "../lib/use-chat.js";
+import { useVoice } from "../lib/use-voice.js";
 
 export function ChatPage({ profile }: { profile: Profile }) {
   const chat = useChat();
+  const voice = useVoice((heard) => void sendMessage(heard, true));
+  const { setBusy, stopSpeaking } = voice;
+
+  // Every message goes through here, typed or spoken. A spoken one is a normal
+  // chat message: the server gate decides about orders, never a voice shortcut.
+  async function sendMessage(text: string, spoken = false) {
+    stopSpeaking();
+    if (spoken) voice.afterVoiceMessage();
+    const result = await chat.send(text, { spoken });
+    voice.speakReply(result); // only if it finished, the switch is on and the page is in view
+  }
+
+  // While Genie thinks, the mic is off, so two messages never overlap.
+  useEffect(() => setBusy(chat.streaming), [setBusy, chat.streaming]);
+
+  const stop = () => {
+    stopSpeaking();
+    chat.stop();
+  };
+  const retry = () => {
+    stopSpeaking();
+    chat.retry();
+  };
+  const newChat = () => {
+    stopSpeaking();
+    chat.newChat();
+  };
   const [cartOpen, setCartOpen] = useState(false); // the mobile sheet
   const sheetRef = useRef<HTMLDivElement>(null);
 
@@ -55,7 +83,7 @@ export function ChatPage({ profile }: { profile: Profile }) {
               Edit<span className="visually-hidden"> your rules in the profile</span>
             </a>
           </div>
-          <button type="button" className="button button-secondary button-small" onClick={chat.newChat} disabled={chat.streaming}>
+          <button type="button" className="button button-secondary button-small" onClick={newChat} disabled={chat.streaming}>
             New chat
           </button>
         </div>
@@ -63,10 +91,16 @@ export function ChatPage({ profile }: { profile: Profile }) {
           {chat.restoring ? (
             <Loading label="Loading your chat" />
           ) : (
-            <ChatThread items={chat.items} cart={chat.cart} streaming={chat.streaming} onSend={chat.send} onRetry={chat.retry} />
+            <ChatThread
+              items={chat.items}
+              cart={chat.cart}
+              streaming={chat.streaming}
+              onSend={(text) => void sendMessage(text)}
+              onRetry={retry}
+            />
           )}
         </div>
-        <Composer streaming={chat.streaming} onSend={chat.send} onStop={chat.stop} />
+        <Composer streaming={chat.streaming} onSend={(text) => void sendMessage(text)} onStop={stop} voice={voice} />
       </main>
 
       <aside className="cart-side" aria-label="Cart">

@@ -4,6 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, api, type Cart, type Diet, friendlyMessage } from "../api.js";
 import { applyEvent, type ChatEvent, type ChatItem, messagesToItems, retryMessage } from "./chat-items.js";
 import { createSseParser } from "./sse.js";
+import type { ReplyOutcome } from "./voice.js";
+
+// What send() tells the caller: how the reply ended, and its text (for speaking it).
+export type SendResult = { outcome: ReplyOutcome; reply: string };
+const NOT_SENT: SendResult = { outcome: "failed", reply: "" };
 
 const STORAGE_KEY = "tg_conversation"; // the current conversation id, for page refreshes
 
@@ -101,11 +106,12 @@ export function useChat() {
   }, [loadCart, show]);
 
   const send = useCallback(
-    async (message: string) => {
+    async (message: string, options: { spoken?: boolean } = {}): Promise<SendResult> => {
       const text = message.trim();
-      if (text === "" || abortRef.current) return; // one reply at a time
+      if (text === "" || abortRef.current) return NOT_SENT; // one reply at a time
 
-      let local: ChatItem[] = [...itemsRef.current, { kind: "user", id: `user-${Date.now()}`, text }];
+      const userItem: ChatItem = { kind: "user", id: `user-${Date.now()}`, text, ...(options.spoken ? { spoken: true } : {}) };
+      let local: ChatItem[] = [...itemsRef.current, userItem];
       show(local);
       lastTurn.current = { start: local.length, message: text };
       const abort = new AbortController();
@@ -158,11 +164,19 @@ export function useChat() {
         setStreaming(false);
       }
 
+      // Genie's text in this reply, before any error is added.
+      const reply = local
+        .slice(lastTurn.current?.start ?? local.length)
+        .flatMap((item) => (item.kind === "assistant" ? [item.text] : []))
+        .join("\n");
+      const outcome: ReplyOutcome = problem === null ? "done" : abort.signal.aborted ? "stopped" : "failed";
+
       if (problem) {
         show([...itemsRef.current, problem]);
         await recover();
       }
       await loadChatRules();
+      return { outcome, reply };
     },
     [show, recover, loadChatRules],
   );

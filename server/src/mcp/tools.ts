@@ -57,6 +57,8 @@ export function createMcpServer(pool: pg.Pool, userId: number): McpServer {
         "Tell the user hidden_message when total_dishes is 0, or when the specific dish they asked for was hidden; " +
         "otherwise do not mention it (broad searches hide many dishes). " +
         "Say a dish was hidden ONLY when hidden_unsafe_dishes.total is above 0. " +
+        "If nothing was shown and something was hidden, give ONLY that hidden reason: never say the dish or " +
+        "cuisine is not available. " +
         "When it is 0 the dish is simply not available in the user's city: say that. \"Nothing was hidden.\" is " +
         "for you, never repeat it to the user. " +
         "When nothing is shown, suggestions has up to 3 real, safe dishes (within_limits: false = over the asked " +
