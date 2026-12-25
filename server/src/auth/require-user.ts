@@ -16,18 +16,24 @@ function readCookie(header: string | undefined, name: string): string | null {
   return null;
 }
 
+// Only the "Authorization: Bearer <token>" header. /mcp uses just this.
+export function readBearerToken(req: Request): string | null {
+  const header = req.get("authorization");
+  if (!header?.startsWith("Bearer ")) return null;
+  return header.slice("Bearer ".length).trim() || null;
+}
+
 // The token comes from "Authorization: Bearer <token>" (Claude Desktop, Cursor,
 // eval tests) or from the login cookie (the web app).
 export function readToken(req: Request): string | null {
-  const header = req.get("authorization");
-  if (header?.startsWith("Bearer ")) {
-    return header.slice("Bearer ".length).trim() || null;
+  if (req.get("authorization")?.startsWith("Bearer ")) {
+    return readBearerToken(req);
   }
   return readCookie(req.get("cookie"), SESSION_COOKIE);
 }
 
 // The only way a route learns who the user is: from the token, never from the
-// request body or URL. MCP will reuse this check later.
+// request body or URL. /mcp does the same check in mcp/auth.ts, without cookies.
 export function requireUser(pool: pg.Pool): RequestHandler {
   return async (req, res, next) => {
     const token = readToken(req);

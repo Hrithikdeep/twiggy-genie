@@ -263,7 +263,7 @@ export async function placeOrder(pool: pg.Pool, userId: number, input: PlaceOrde
 
 const orderNotFound = () => new HttpError(404, "No order with this id.", "ORDER_NOT_FOUND");
 
-// One order with items and history. null if it doesn't exist or isn't this user's.
+// One order with items and history. ORDER_NOT_FOUND if it doesn't exist or isn't this user's.
 async function readOrder(db: Db, userId: number, orderId: string) {
   const orderResult = await db.query<{
     id: string;
@@ -285,7 +285,7 @@ async function readOrder(db: Db, userId: number, orderId: string) {
     [orderId, userId],
   );
   const order = orderResult.rows[0];
-  if (!order) return null;
+  if (!order) throw orderNotFound();
 
   const items = await db.query<{ dish_id: string; dish_name: string; unit_price: number; quantity: number }>(
     "SELECT dish_id, dish_name, unit_price, quantity FROM order_items WHERE order_id = $1 ORDER BY dish_id",
@@ -319,9 +319,18 @@ export async function trackOrder(pool: pg.Pool, userId: number, orderId: string)
   if (!isUuid(orderId)) throw orderNotFound();
   // Bring this order up to date first, so the status is never stale.
   await withTransaction(pool, (client) => advanceOrders(client, { orderId, userId }));
-  const order = await readOrder(pool, userId, orderId);
-  if (!order) throw orderNotFound();
-  return order;
+  return readOrder(pool, userId, orderId);
+}
+
+// Tracks the user's newest order. Used when no order id is given.
+export async function trackLatestOrder(pool: pg.Pool, userId: number) {
+  const result = await pool.query<{ id: string }>(
+    "SELECT id FROM orders WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1",
+    [userId],
+  );
+  const latest = result.rows[0];
+  if (!latest) throw new HttpError(404, "You have no orders yet.", "ORDER_NOT_FOUND");
+  return trackOrder(pool, userId, latest.id);
 }
 
 export async function listOrders(pool: pg.Pool, userId: number) {

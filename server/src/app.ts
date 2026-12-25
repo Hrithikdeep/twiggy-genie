@@ -5,6 +5,7 @@ import { authRoutes } from "./auth/routes.js";
 import { commerceRoutes } from "./commerce/routes.js";
 import { evalRoutes } from "./eval/routes.js";
 import { errorHandler, HttpError } from "./http/errors.js";
+import { mcpRoute } from "./mcp/index.js";
 import { profileRoutes } from "./profile/routes.js";
 
 // The React build lives here after "npm run build".
@@ -38,6 +39,9 @@ export function createApp(pool: pg.Pool, options: AppOptions = {}) {
   app.use("/api", profileRoutes(pool));
   app.use("/api", evalRoutes(pool));
   app.use("/api", commerceRoutes(pool));
+
+  // MCP for AI assistants (Claude Desktop, Cursor...). Bearer token only.
+  app.all("/mcp", mcpRoute(pool));
 
   // Any other /api path: JSON 404 instead of the React page.
   app.use("/api", () => {
