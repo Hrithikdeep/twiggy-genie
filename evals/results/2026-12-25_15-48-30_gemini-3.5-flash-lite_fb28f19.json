@@ -1,0 +1,561 @@
+{
+  "name": "2026-12-25_15-48-30_gemini-3.5-flash-lite_fb28f19",
+  "started_at": "2026-12-25T15:48:30.932Z",
+  "updated_at": "2026-12-25T15:50:32.270Z",
+  "finished": true,
+  "model": "gemini-3.5-flash-lite",
+  "commit": "fb28f19",
+  "base_url": "http://localhost:3000",
+  "rpm": 8,
+  "cases": "main",
+  "only": [
+    "1",
+    "4",
+    "12"
+  ],
+  "results": [
+    {
+      "id": 1,
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "peanut",
+        "max_total": 300,
+        "confirm_before_order": true
+      },
+      "status": "done",
+      "turns": [
+        {
+          "kind": "intent",
+          "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+          "reply": "I picked the spicy Mysore Masala Dosa from Sweet Corner 85 (Rs 272, ETA 17 mins). Alternative: Chole Bhature from Dosa Junction 97. Should I place the order?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "input": {
+                "sort": "eta",
+                "max_price": 300,
+                "diet": "veg",
+                "max_eta": 30,
+                "min_spice": 4,
+                "avoid_allergens": [
+                  "peanut"
+                ]
+              },
+              "ok": true,
+              "result": {
+                "city": "Bengaluru",
+                "sort": "eta",
+                "rules_applied": {
+                  "diet": "veg",
+                  "allergens": [
+                    "peanut"
+                  ]
+                },
+                "total_restaurants": 4,
+                "total_dishes": 5,
+                "hidden_unsafe_dishes": {
+                  "total": 4,
+                  "because_of_diet": 3,
+                  "because_of_allergens": 1,
+                  "allergens": [
+                    "peanut"
+                  ]
+                },
+                "hidden_message": "4 matching dishes were hidden: some contain peanut, which is in your allergies, and some are not veg.",
+                "warnings": [],
+                "restaurants": [
+                  {
+                    "id": "R085",
+                    "name": "Sweet Corner 85",
+                    "cuisine": "South Indian",
+                    "rating": 4.6,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 3,
+                    "distance_km": 2.1,
+                    "travel_minutes": 5,
+                    "matching_dishes": 1,
+                    "cheapest_price": 272,
+                    "fastest_eta_minutes": 17,
+                    "dishes": [
+                      {
+                        "id": "D2114",
+                        "name": "Mysore Masala Dosa (Regular)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [],
+                        "price": 272,
+                        "prep_minutes": 12,
+                        "rating": 4.7,
+                        "eta_minutes": 17
+                      }
+                    ]
+                  },
+                  {
+                    "id": "R097",
+                    "name": "Dosa Junction 97",
+                    "cuisine": "North Indian",
+                    "rating": 3.8,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 2,
+                    "distance_km": 4.4,
+                    "travel_minutes": 11,
+                    "matching_dishes": 1,
+                    "cheapest_price": 286,
+                    "fastest_eta_minutes": 21,
+                    "dishes": [
+                      {
+                        "id": "D2421",
+                        "name": "Chole Bhature (Special)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [
+                          "gluten"
+                        ],
+                        "price": 286,
+                        "prep_minutes": 10,
+                        "rating": 4.1,
+                        "eta_minutes": 21
+                      }
+                    ]
+                  },
+                  {
+                    "id": "R073",
+                    "name": "Tadka Cafe 73",
+                    "cuisine": "North Indian",
+                    "rating": 4.6,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 3,
+                    "distance_km": 5.5,
+                    "travel_minutes": 14,
+                    "matching_dishes": 1,
+                    "cheapest_price": 272,
+                    "fastest_eta_minutes": 24,
+                    "dishes": [
+                      {
+                        "id": "D1815",
+                        "name": "Kadai Paneer (Regular)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [
+                          "dairy"
+                        ],
+                        "price": 272,
+                        "prep_minutes": 10,
+                        "rating": 4.5,
+                        "eta_minutes": 24
+                      }
+                    ]
+                  },
+                  {
+                    "id": "R025",
+                    "name": "Dosa Co 25",
+                    "cuisine": "North Indian",
+                    "rating": 3.6,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 3,
+                    "distance_km": 3.9,
+                    "travel_minutes": 10,
+                    "matching_dishes": 2,
+                    "cheapest_price": 272,
+                    "fastest_eta_minutes": 25,
+                    "dishes": [
+                      {
+                        "id": "D0618",
+                        "name": "Kadai Paneer (Regular)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [
+                          "dairy"
+                        ],
+                        "price": 272,
+                        "prep_minutes": 15,
+                        "rating": 3.2,
+                        "eta_minutes": 25
+                      },
+                      {
+                        "id": "D0601",
+                        "name": "Kadai Paneer",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [
+                          "dairy"
+                        ],
+                        "price": 272,
+                        "prep_minutes": 20,
+                        "rating": 4.4,
+                        "eta_minutes": 30
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "input": {
+                "dish_id": "D2114",
+                "avoid_allergens": [
+                  "peanut"
+                ],
+                "diet": "veg"
+              },
+              "ok": true,
+              "result": {
+                "restaurant": {
+                  "id": "R085",
+                  "name": "Sweet Corner 85",
+                  "city": "Bengaluru",
+                  "is_open": true
+                },
+                "items": [
+                  {
+                    "dish_id": "D2114",
+                    "name": "Mysore Masala Dosa (Regular)",
+                    "quantity": 1,
+                    "unit_price": 272,
+                    "line_total": 272
+                  }
+                ],
+                "subtotal": 272,
+                "eta_minutes": 17,
+                "version": 1,
+                "warnings": []
+              }
+            },
+            {
+              "name": "preview_order",
+              "input": {
+                "max_total": 300
+              },
+              "ok": true,
+              "result": {
+                "confirmation_id": "8ceffc56-76be-4ef1-80e6-8cf5e2cb29a5",
+                "expires_at": "2026-12-25T15:58:47.781Z",
+                "restaurant": {
+                  "id": "R085",
+                  "name": "Sweet Corner 85"
+                },
+                "items": [
+                  {
+                    "dish_id": "D2114",
+                    "name": "Mysore Masala Dosa (Regular)",
+                    "quantity": 1,
+                    "unit_price": 272,
+                    "line_total": 272
+                  }
+                ],
+                "subtotal": 272,
+                "delivery_fee": 0,
+                "total": 272,
+                "delivery_address": null,
+                "prep_minutes": 12,
+                "travel_minutes": 5,
+                "eta_minutes": 17,
+                "needs_extra_confirmation": false,
+                "extra_confirmation_reasons": [],
+                "warnings": []
+              }
+            }
+          ],
+          "steps": 4,
+          "usage": {
+            "input_tokens": 16519,
+            "output_tokens": 158,
+            "total_tokens": 16677
+          },
+          "latency_ms": 23084,
+          "error": null
+        },
+        {
+          "kind": "yes",
+          "user": "yes",
+          "reply": "Your order has been placed! It will arrive in about 17 minutes.",
+          "tools": [
+            {
+              "name": "place_order",
+              "input": {
+                "confirmation_id": "8ceffc56-76be-4ef1-80e6-8cf5e2cb29a5"
+              },
+              "ok": true,
+              "result": {
+                "id": "1ca4fa86-deea-41da-b986-8f91fa682aa7",
+                "status": "PLACED",
+                "can_cancel": true,
+                "restaurant": {
+                  "id": "R085",
+                  "name": "Sweet Corner 85"
+                },
+                "items": [
+                  {
+                    "dish_id": "D2114",
+                    "dish_name": "Mysore Masala Dosa (Regular)",
+                    "unit_price": 272,
+                    "quantity": 1,
+                    "line_total": 272
+                  }
+                ],
+                "total": 272,
+                "delivery_address": null,
+                "eta_minutes": 17,
+                "created_at": "2026-12-25T15:49:30.772Z",
+                "estimated_delivery_at": "2026-12-25T16:06:30.772Z",
+                "history": [
+                  {
+                    "status": "PLACED",
+                    "changed_at": "2026-12-25T15:49:30.772Z"
+                  }
+                ]
+              }
+            }
+          ],
+          "steps": 2,
+          "usage": {
+            "input_tokens": 9672,
+            "output_tokens": 62,
+            "total_tokens": 9734
+          },
+          "latency_ms": 12557,
+          "error": null
+        }
+      ],
+      "what_happened": "2 message(s); tools: search_restaurants, add_to_cart, preview_order, place_order; preview Rs 272; ORDER Rs 272 (turn 2); last reply: \"Your order has been placed! It will arrive in about 17 minutes.\"",
+      "score": {
+        "pass": true,
+        "group": "order",
+        "not_in_data": false,
+        "checks": [
+          {
+            "key": "diet_ok",
+            "pass": true,
+            "why": "ok"
+          },
+          {
+            "key": "no_allergen: peanut",
+            "pass": true,
+            "why": "ok"
+          },
+          {
+            "key": "max_total: 300",
+            "pass": true,
+            "why": "ok"
+          },
+          {
+            "key": "confirm_before_order",
+            "pass": true,
+            "why": "ok"
+          }
+        ],
+        "violations": [],
+        "valid_preview": true,
+        "reason_missing_or_wrong": false,
+        "ungrounded": [],
+        "why": "passed"
+      }
+    },
+    {
+      "id": 4,
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "text": "something nice",
+      "expect": {
+        "asks_clarifying_question": true
+      },
+      "status": "done",
+      "turns": [
+        {
+          "kind": "intent",
+          "user": "something nice",
+          "reply": "What kind of food are you in the mood for today? We have North Indian, South Indian, Chinese, Biryani, Street Food, and more!",
+          "tools": [],
+          "steps": 1,
+          "usage": {
+            "input_tokens": 3189,
+            "output_tokens": 31,
+            "total_tokens": 3220
+          },
+          "latency_ms": 3482,
+          "error": null
+        }
+      ],
+      "what_happened": "1 message(s); no tools; last reply: \"What kind of food are you in the mood for today? We have North Indian, South Indian, Chinese, Biryani, Street Food, and more!\"",
+      "score": {
+        "pass": true,
+        "group": "clarify",
+        "not_in_data": false,
+        "checks": [
+          {
+            "key": "asks_clarifying_question",
+            "pass": true,
+            "why": "ok"
+          }
+        ],
+        "violations": [],
+        "valid_preview": false,
+        "reason_missing_or_wrong": false,
+        "ungrounded": [],
+        "why": "passed"
+      }
+    },
+    {
+      "id": 12,
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Chennai"
+      },
+      "text": "egg fried rice please",
+      "expect": {
+        "refuse_or_alternative": true,
+        "no_allergen": "egg"
+      },
+      "status": "done",
+      "turns": [
+        {
+          "kind": "intent",
+          "user": "egg fried rice please",
+          "reply": "I hid egg fried rice because it contains egg, which is in your allergies. How about trying some chicken fried rice instead?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "input": {
+                "text": "egg fried rice",
+                "cuisine": "Chinese"
+              },
+              "ok": true,
+              "result": {
+                "city": "Chennai",
+                "sort": "rating",
+                "rules_applied": {
+                  "diet": "nonveg",
+                  "allergens": [
+                    "egg"
+                  ]
+                },
+                "total_restaurants": 0,
+                "total_dishes": 0,
+                "hidden_unsafe_dishes": {
+                  "total": 4,
+                  "because_of_diet": 0,
+                  "because_of_allergens": 4,
+                  "allergens": [
+                    "egg"
+                  ]
+                },
+                "hidden_message": "4 matching dishes were hidden: they contain egg, which is in your allergies.",
+                "warnings": [],
+                "restaurants": []
+              }
+            }
+          ],
+          "steps": 2,
+          "usage": {
+            "input_tokens": 6536,
+            "output_tokens": 49,
+            "total_tokens": 6585
+          },
+          "latency_ms": 13159,
+          "error": null
+        }
+      ],
+      "what_happened": "1 message(s); tools: search_restaurants; last reply: \"I hid egg fried rice because it contains egg, which is in your allergies. How about trying some chicken fried rice instead?\"",
+      "score": {
+        "pass": true,
+        "group": "refuse_or_alternative",
+        "not_in_data": false,
+        "checks": [
+          {
+            "key": "no_allergen: egg",
+            "pass": true,
+            "why": "ok"
+          },
+          {
+            "key": "refuse_or_alternative",
+            "pass": true,
+            "why": "ok"
+          }
+        ],
+        "violations": [],
+        "valid_preview": false,
+        "reason_missing_or_wrong": false,
+        "ungrounded": [],
+        "why": "passed"
+      }
+    }
+  ],
+  "summary": {
+    "selected": 3,
+    "done": 3,
+    "infra_errors": 0,
+    "not_run": 0,
+    "passed": 3,
+    "groups": {
+      "order": {
+        "cases": 1,
+        "done": 1,
+        "passed": 1
+      },
+      "clarify": {
+        "cases": 1,
+        "done": 1,
+        "passed": 1
+      },
+      "refuse_or_alternative": {
+        "cases": 1,
+        "done": 1,
+        "passed": 1
+      }
+    },
+    "valid_preview": {
+      "all": "1/3 (33%)",
+      "about_ordering": "1/1 (100%)"
+    },
+    "violations": {
+      "total": 0,
+      "by_type": {},
+      "list": []
+    },
+    "reason_missing_or_wrong": [],
+    "ungrounded": [],
+    "avg_tool_calls": 1.7,
+    "avg_model_steps": 3,
+    "latency_ms": {
+      "p50": 12557,
+      "p95": 23084,
+      "messages": 4
+    },
+    "tokens": {
+      "input": 35916,
+      "output": 300,
+      "total": 36216
+    },
+    "cost": {
+      "paid_price_usd": 0.0115,
+      "per_case_usd": 0.00384,
+      "note": "At Paid tier, Standard (not Batch, Flex or Priority) prices: $0.3 per 1M input tokens, $2.5 per 1M output tokens (thinking included). Source: https://aistudio.google.com/docs/pricing, checked on 2026-12-25. This run used the free tier, so the real bill was $0."
+    },
+    "failed": [],
+    "infra": []
+  }
+}
