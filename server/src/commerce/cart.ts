@@ -8,7 +8,7 @@ import { assertDietSet, assertDishAllowed, checkDish, safetyWarnings } from "../
 import { safeName } from "../guardrails/sanitize.js";
 import { HttpError } from "../http/errors.js";
 import { travelMinutesBetween } from "./eta.js";
-import { getUserLocation, getUserRules } from "./location.js";
+import { type ChatRules, getSafetyRules, getUserLocation, getUserRules } from "./location.js";
 import { type AddItemInput, MAX_QUANTITY, type SetQuantityInput } from "./schemas.js";
 
 type LockedCart = { id: number; restaurant_id: string | null; version: number };
@@ -43,9 +43,10 @@ async function touchCart(client: pg.PoolClient, cartId: number, restaurantId: st
 }
 
 // Refuses a dish the user may not eat: diet must be set, and the dish must
-// pass the diet and allergen rules from the CURRENT profile.
-async function assertSafeForUser(client: pg.PoolClient, userId: number, dish: DishForCheck): Promise<void> {
-  const rules = await getUserRules(client, userId);
+// pass the diet and allergen rules from the CURRENT profile, plus any
+// stricter diet or allergies the user said in chat.
+async function assertSafeForUser(client: pg.PoolClient, userId: number, dish: DishForCheck, chat: ChatRules): Promise<void> {
+  const rules = await getSafetyRules(client, userId, chat);
   assertDietSet(rules);
   assertDishAllowed(dish, rules);
 }
@@ -128,7 +129,7 @@ export async function getCart(db: Db, userId: number) {
 }
 
 // Adds a dish. If it is already in the cart, its quantity goes up.
-export async function addItem(pool: pg.Pool, userId: number, input: AddItemInput) {
+export async function addItem(pool: pg.Pool, userId: number, input: AddItemInput, chat: ChatRules = {}) {
   await withTransaction(pool, async (client) => {
     const cart = await lockCart(client, userId);
 
@@ -146,7 +147,7 @@ export async function addItem(pool: pg.Pool, userId: number, input: AddItemInput
 
     // Safety comes before ANY change to the cart, so a blocked dish never
     // changes it, not even with replace_cart.
-    await assertSafeForUser(client, userId, dish);
+    await assertSafeForUser(client, userId, dish, chat);
 
     if (!dish.is_open) {
       throw new HttpError(
@@ -198,7 +199,13 @@ export async function addItem(pool: pg.Pool, userId: number, input: AddItemInput
 }
 
 // Sets the quantity of a dish already in the cart. 0 removes it.
-export async function setQuantity(pool: pg.Pool, userId: number, dishId: string, input: SetQuantityInput) {
+export async function setQuantity(
+  pool: pg.Pool,
+  userId: number,
+  dishId: string,
+  input: SetQuantityInput,
+  chat: ChatRules = {},
+) {
   await withTransaction(pool, async (client) => {
     const cart = await lockCart(client, userId);
 
@@ -216,7 +223,7 @@ export async function setQuantity(pool: pg.Pool, userId: number, dishId: string,
     // Asking for MORE of a dish is checked again (the profile may have
     // changed). Reducing or removing an unsafe dish must always work.
     if (input.quantity > item.quantity) {
-      await assertSafeForUser(client, userId, item);
+      await assertSafeForUser(client, userId, item, chat);
     }
 
     if (input.quantity === 0) {

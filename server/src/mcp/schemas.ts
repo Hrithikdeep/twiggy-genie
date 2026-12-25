@@ -30,6 +30,20 @@ const SPICE = "Spice goes from 0 (not spicy) to 5 (very spicy).";
 
 // ---------- Inputs ----------
 
+// Diet and allergies the user said in chat. Search, menu and cart tools take
+// them. They can only make the profile rules stricter, never looser.
+const chatRules = {
+  diet: z
+    .enum(DIETS)
+    .optional()
+    .describe("A diet the user said in chat. It can only be stricter than the profile diet, never looser."),
+  avoid_allergens: z
+    .array(z.string().max(50))
+    .max(30)
+    .optional()
+    .describe('Extra allergens the user said in chat, e.g. ["peanut"]. Added to the profile allergens.'),
+};
+
 export const searchInput = z.object({
   text: z
     .string()
@@ -55,19 +69,12 @@ export const searchInput = z.object({
   max_eta: z.number().int().positive().optional().describe("Longest delivery time in minutes (cooking + travel)."),
   include_closed: z.boolean().optional().describe("true = also list closed restaurants. They can't take orders."),
   sort: z.enum(["rating", "price", "eta"]).default("rating").describe("Best rating first, cheapest first or fastest first."),
-  diet: z
-    .enum(DIETS)
-    .optional()
-    .describe("A diet the user said in chat. It can only be stricter than the profile diet, never looser."),
-  avoid_allergens: z
-    .array(z.string().max(50))
-    .max(30)
-    .optional()
-    .describe('Extra allergens the user said in chat, e.g. ["peanut"]. Added to the profile allergens.'),
+  ...chatRules,
 });
 
 export const menuInput = z.object({
   restaurant_id: z.string().describe('Restaurant id from search_restaurants, e.g. "R001".'),
+  ...chatRules,
 });
 
 export const addToCartInput = z.object({
@@ -77,11 +84,13 @@ export const addToCartInput = z.object({
     .boolean()
     .default(false)
     .describe("true = empty a cart from another restaurant first. Only after the user agrees."),
+  ...chatRules,
 });
 
 export const updateCartItemInput = z.object({
   dish_id: z.string().describe("Dish id of an item already in the cart."),
   quantity: z.number().int().min(0).max(MAX_QUANTITY).describe(`New quantity, 0 to ${MAX_QUANTITY}. 0 removes the dish.`),
+  ...chatRules,
 });
 
 export const previewInput = z.object({

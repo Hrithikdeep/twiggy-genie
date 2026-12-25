@@ -72,7 +72,7 @@ export function createMcpServer(pool: pg.Pool, userId: number): McpServer {
       outputSchema: menuOutput,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    (args) => runTool(() => getMenu(pool, userId, args.restaurant_id)),
+    (args) => runTool(() => getMenu(pool, userId, args.restaurant_id, args)),
   );
 
   server.registerTool(
@@ -87,7 +87,7 @@ export function createMcpServer(pool: pg.Pool, userId: number): McpServer {
       outputSchema: cartOutput,
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     },
-    (args) => runTool(() => addItem(pool, userId, args)),
+    (args) => runTool(() => addItem(pool, userId, args, args)),
   );
 
   server.registerTool(
@@ -111,7 +111,7 @@ export function createMcpServer(pool: pg.Pool, userId: number): McpServer {
       outputSchema: cartOutput,
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
-    (args) => runTool(() => setQuantity(pool, userId, args.dish_id, { quantity: args.quantity })),
+    (args) => runTool(() => setQuantity(pool, userId, args.dish_id, { quantity: args.quantity }, args)),
   );
 
   server.registerTool(

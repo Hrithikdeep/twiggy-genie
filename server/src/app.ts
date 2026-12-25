@@ -4,6 +4,7 @@ import type pg from "pg";
 import { authRoutes } from "./auth/routes.js";
 import { commerceRoutes } from "./commerce/routes.js";
 import { evalRoutes } from "./eval/routes.js";
+import { chatRoutes, type GenieOptions } from "./genie/routes.js";
 import { errorHandler, HttpError } from "./http/errors.js";
 import { mcpRoute } from "./mcp/index.js";
 import { profileRoutes } from "./profile/routes.js";
@@ -15,6 +16,8 @@ const webBuildDir = path.resolve("dist/web");
 export type AppOptions = {
   // Max signups and max logins per IP per 15 minutes. Tests raise it.
   authRateLimit?: number;
+  // Model, /mcp address and rate limit for Genie. Tests pass a mock model.
+  genie?: GenieOptions;
 };
 
 // createApp builds the Express app without starting it.
@@ -39,6 +42,7 @@ export function createApp(pool: pg.Pool, options: AppOptions = {}) {
   app.use("/api", profileRoutes(pool));
   app.use("/api", evalRoutes(pool));
   app.use("/api", commerceRoutes(pool));
+  app.use("/api", chatRoutes(pool, options.genie));
 
   // MCP for AI assistants (Claude Desktop, Cursor...). Bearer token only.
   app.all("/mcp", mcpRoute(pool));

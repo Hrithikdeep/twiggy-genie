@@ -38,7 +38,7 @@ describe("database", () => {
 
   it("runs migrations only once", async () => {
     expect(await runMigrations(pool)).toEqual([]);
-    expect(await count("schema_migrations")).toBe(4);
+    expect(await count("schema_migrations")).toBe(5); // 001 to 005
   });
 
   it("seeds 120 restaurants and 3000 dishes, with the dataset ids", async () => {

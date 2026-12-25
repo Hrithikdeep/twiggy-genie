@@ -1,15 +1,20 @@
-import type { RequestHandler } from "express";
+import type { Request, RequestHandler, Response } from "express";
 import { HttpError } from "../http/errors.js";
 
-// Allows at most `max` requests per IP address in each time window.
+// Allows at most `max` requests per IP address (or per `key`, for example
+// the user id) in each time window.
 // Counts live in memory, so they reset when the server restarts. Good enough
 // for one server; several servers would need a shared store.
-export function rateLimit(options: { max: number; windowMs: number }): RequestHandler {
+export function rateLimit(options: {
+  max: number;
+  windowMs: number;
+  key?: (req: Request, res: Response) => string;
+}): RequestHandler {
   const hits = new Map<string, { count: number; resetAt: number }>();
 
   return (req, res, next) => {
     const now = Date.now();
-    const key = req.ip ?? "unknown";
+    const key = options.key ? options.key(req, res) : (req.ip ?? "unknown");
 
     let entry = hits.get(key);
     if (!entry || entry.resetAt <= now) {

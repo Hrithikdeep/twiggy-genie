@@ -494,6 +494,36 @@ describe("guardrails through MCP", () => {
   });
 });
 
+describe("diet and allergies said in chat (only stricter)", () => {
+  it("get_menu, add_to_cart and update_cart_item take avoid_allergens and diet", async () => {
+    const lemonRice = await dishWhere("d.id = 'D0010'"); // has peanut
+    const chicken = await dishWhere("d.id = 'D0002'");
+    // The profile has no allergies and allows everything.
+    const client = await connectV2(await newToken({ diet: "nonveg", city: lemonRice.city }));
+
+    const menu = await ok(client, "get_menu", { restaurant_id: lemonRice.restaurant_id, avoid_allergens: ["peanuts"] });
+    expect(menu.dishes.find((dish: { id: string }) => dish.id === "D0010").allowed).toBe(false);
+
+    const blocked = await fails(client, "add_to_cart", { dish_id: "D0010", avoid_allergens: ["peanut"] });
+    expect(blocked.code).toBe("ALLERGEN_BLOCKED");
+
+    await ok(client, "add_to_cart", { dish_id: "D0010" }); // without the chat rule it is allowed
+    const more = await fails(client, "update_cart_item", { dish_id: "D0010", quantity: 2, avoid_allergens: ["peanut"] });
+    expect(more.code).toBe("ALLERGEN_BLOCKED");
+
+    const veg = await fails(client, "add_to_cart", { dish_id: chicken.id, diet: "veg", replace_cart: true });
+    expect(veg.code).toBe("DIET_BLOCKED");
+  });
+
+  it("a looser diet said in chat never loosens the profile", async () => {
+    const chicken = await dishWhere("d.id = 'D0002'");
+    const client = await connectV1(await newToken({ diet: "veg", city: chicken.city }));
+    expect((await fails(client, "add_to_cart", { dish_id: chicken.id, diet: "nonveg" })).code).toBe("DIET_BLOCKED");
+    const menu = await ok(client, "get_menu", { restaurant_id: chicken.restaurant_id, diet: "nonveg" });
+    expect(menu.dishes.find((dish: { id: string }) => dish.id === chicken.id).allowed).toBe(false);
+  });
+});
+
 describe("users are kept apart", () => {
   it("two users at the same time never see each other's cart", async () => {
     const vegDish = await dishWhere("r.city = 'Bengaluru' AND r.is_open AND d.veg_type = 'veg'");

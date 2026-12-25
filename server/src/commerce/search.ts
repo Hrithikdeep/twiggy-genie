@@ -1,13 +1,11 @@
 // Restaurant search and menus. Never selects the restaurant description:
 // it is untrusted text that must not reach users, the LLM or MCP clients.
 import type { Db } from "../db/transaction.js";
-import { type SafetyRules, checkDish, safetyWarnings } from "../guardrails/dish-safety.js";
-import { stricterDiet } from "../guardrails/diet.js";
+import { checkDish, safetyWarnings } from "../guardrails/dish-safety.js";
 import { safeName } from "../guardrails/sanitize.js";
 import { HttpError } from "../http/errors.js";
-import { normaliseAllergens } from "../profile/normalise.js";
 import { distanceKm, travelMinutes } from "./eta.js";
-import { getUserLocation, getUserRules, requireUserLocation } from "./location.js";
+import { type ChatRules, getSafetyRules, getUserLocation, requireUserLocation } from "./location.js";
 import type { SearchInput } from "./schemas.js";
 import { matchesAllWords, toSearchWords } from "./text-match.js";
 
@@ -83,14 +81,9 @@ const restaurantSorts = {
 
 export async function searchRestaurants(db: Db, userId: number, filters: SearchInput) {
   const user = await requireUserLocation(db, userId);
-  const profile = await getUserRules(db, userId);
 
-  // Profile rules plus what the user said in chat. Chat can only add
-  // allergens and pick a stricter diet, never remove a profile rule.
-  const rules: SafetyRules = {
-    diet: stricterDiet(profile.diet, filters.diet ?? null),
-    allergens: [...new Set([...profile.allergens, ...normaliseAllergens(filters.avoid_allergens ?? [])])],
-  };
+  // Profile rules plus what the user said in chat (only ever stricter).
+  const rules = await getSafetyRules(db, userId, filters);
 
   // Step 1, SQL: the user's city, plus the simple filters. Every dish filter is
   // on the same row (d), so they all have to match the same dish.
@@ -204,7 +197,7 @@ export async function searchRestaurants(db: Db, userId: number, filters: SearchI
   };
 }
 
-export async function getMenu(db: Db, userId: number, restaurantId: string) {
+export async function getMenu(db: Db, userId: number, restaurantId: string, chat: ChatRules = {}) {
   const restaurantResult = await db.query<{
     id: string;
     name: string;
@@ -228,7 +221,7 @@ export async function getMenu(db: Db, userId: number, restaurantId: string) {
   // ETA only when the user has a location in their profile.
   const user = await getUserLocation(db, userId);
   const travel = user ? travelMinutes(distanceKm(restaurant, user)) : null;
-  const rules = await getUserRules(db, userId);
+  const rules = await getSafetyRules(db, userId, chat);
 
   const dishes = await db.query<{
     id: string;

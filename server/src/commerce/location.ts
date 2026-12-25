@@ -1,5 +1,7 @@
 import type { Db } from "../db/transaction.js";
-import type { Diet } from "../guardrails/diet.js";
+import type { SafetyRules } from "../guardrails/dish-safety.js";
+import { type Diet, stricterDiet } from "../guardrails/diet.js";
+import { normaliseAllergens } from "../profile/normalise.js";
 import { HttpError } from "../http/errors.js";
 
 export type UserLocation = {
@@ -43,4 +45,20 @@ export async function getUserRules(db: Db, userId: number): Promise<UserRules> {
   );
   const row = result.rows[0];
   return { diet: row.diet, allergens: row.allergens, defaultBudget: row.default_budget };
+}
+
+// Diet and allergies the user said in chat (search, menu and cart tools take them).
+export type ChatRules = {
+  diet?: Diet;
+  avoid_allergens?: string[];
+};
+
+// The safety rules for one request: the profile plus what was said in chat.
+// Chat can only make them stricter: a stricter diet, more allergens. Never looser.
+export async function getSafetyRules(db: Db, userId: number, chat: ChatRules = {}): Promise<SafetyRules> {
+  const profile = await getUserRules(db, userId);
+  return {
+    diet: stricterDiet(profile.diet, chat.diet ?? null),
+    allergens: [...new Set([...profile.allergens, ...normaliseAllergens(chat.avoid_allergens ?? [])])],
+  };
 }
