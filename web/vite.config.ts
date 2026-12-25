@@ -12,6 +12,8 @@ export default defineConfig({
     // In dev, the page runs on Vite (port 5173) and API calls go to Express.
     proxy: {
       "/health": "http://localhost:3000",
+      "/api": "http://localhost:3000",
+      "/mcp": "http://localhost:3000",
     },
   },
 });

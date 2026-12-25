@@ -1,0 +1,311 @@
+import { describe, expect, it } from "vitest";
+import type { Cart, Order, Preview, StoredMessage } from "../api.js";
+import {
+  applyEvent,
+  type ChatItem,
+  CONTINUE_MESSAGE,
+  latestPreviewInfo,
+  messagesToItems,
+  previewState,
+  retryMessage,
+  type ToolItem,
+  toolLabel,
+} from "./chat-items.js";
+import { rulesInForce } from "./rules.js";
+
+// ---------- Test data ----------
+
+const dosaLine = { dish_id: "D0001", name: "Mysore Masala Dosa", quantity: 1, unit_price: 343, line_total: 343 };
+
+const cart: Cart = {
+  restaurant: { id: "R001", name: "Dosa Corner", city: "Bengaluru", is_open: true },
+  items: [dosaLine],
+  subtotal: 343,
+  eta_minutes: 30,
+  version: 3,
+  warnings: [],
+};
+
+const NOW = Date.parse("2026-12-25T12:00:00Z");
+
+const preview: Preview = {
+  confirmation_id: "conf-1",
+  expires_at: "2026-12-25T12:10:00Z", // 10 minutes after NOW
+  restaurant: { id: "R001", name: "Dosa Corner" },
+  items: [dosaLine],
+  subtotal: 343,
+  delivery_fee: 0,
+  total: 343,
+  delivery_address: "Demo address",
+  eta_minutes: 30,
+  needs_extra_confirmation: false,
+  extra_confirmation_reasons: [],
+  warnings: [],
+};
+
+const order = { id: "order-1", status: "PLACED", restaurant: { id: "R001", name: "Dosa Corner" } } as Order;
+
+const message = (turn: number, role: string, content: unknown): StoredMessage => ({
+  turn,
+  role,
+  content,
+  created_at: "2026-12-25T12:00:00Z",
+});
+const json = (value: unknown) => ({ type: "json", value });
+
+// ---------- Saved messages -> items ----------
+
+describe("messagesToItems", () => {
+  it("turns saved messages into the same items the live chat shows", () => {
+    const saved = [
+      message(1, "user", { role: "user", content: "one masala dosa" }),
+      message(1, "assistant", {
+        role: "assistant",
+        content: [{ type: "tool-call", toolCallId: "c1", toolName: "add_to_cart", input: { dish_id: "D0001" } }],
+      }),
+      message(1, "tool", {
+        role: "tool",
+        content: [{ type: "tool-result", toolCallId: "c1", toolName: "add_to_cart", output: json(cart) }],
+      }),
+      message(1, "assistant", {
+        role: "assistant",
+        content: [{ type: "tool-call", toolCallId: "c2", toolName: "preview_order", input: {} }],
+      }),
+      message(1, "tool", {
+        role: "tool",
+        content: [{ type: "tool-result", toolCallId: "c2", toolName: "preview_order", output: json(preview) }],
+      }),
+      message(1, "assistant", { role: "assistant", content: [{ type: "text", text: "Shall I place it?" }] }),
+    ];
+
+    const items = messagesToItems(saved);
+    expect(items.map((item) => item.kind)).toEqual(["user", "tool", "tool", "preview", "assistant"]);
+    expect(items[0]).toMatchObject({ kind: "user", text: "one masala dosa" });
+    expect(items[1]).toMatchObject({ kind: "tool", name: "add_to_cart", status: "done" });
+    expect(items[3]).toMatchObject({ kind: "preview", preview: { confirmation_id: "conf-1" } });
+    expect(items[4]).toMatchObject({ kind: "assistant", text: "Shall I place it?" });
+  });
+
+  it("shows a blocked tool with a notice, and an order card for a placed order", () => {
+    const blocked = { error: { code: "ALLERGEN_BLOCKED", message: "x", details: { dish_name: "Lemon Rice", reasons: ["Lemon Rice may contain peanut."] } } };
+    const saved = [
+      message(1, "user", { role: "user", content: "lemon rice" }),
+      message(1, "assistant", {
+        role: "assistant",
+        content: [{ type: "tool-call", toolCallId: "c1", toolName: "add_to_cart", input: { dish_id: "D0010" } }],
+      }),
+      message(1, "tool", {
+        role: "tool",
+        content: [{ type: "tool-result", toolCallId: "c1", toolName: "add_to_cart", output: json(blocked) }],
+      }),
+      message(2, "user", { role: "user", content: "yes" }),
+      message(2, "assistant", {
+        role: "assistant",
+        content: [{ type: "tool-call", toolCallId: "c2", toolName: "place_order", input: { confirmation_id: "conf-1" } }],
+      }),
+      message(2, "tool", {
+        role: "tool",
+        content: [{ type: "tool-result", toolCallId: "c2", toolName: "place_order", output: json(order) }],
+      }),
+    ];
+
+    const items = messagesToItems(saved);
+    expect(items.map((item) => item.kind)).toEqual(["user", "tool", "notice", "user", "tool", "order"]);
+    expect(items[1]).toMatchObject({ status: "blocked", error: { code: "ALLERGEN_BLOCKED" } });
+    expect(items[2]).toMatchObject({
+      kind: "notice",
+      tone: "danger",
+      title: "Blocked for your allergies",
+      text: "Lemon Rice was not added.",
+      reasons: ["Lemon Rice may contain peanut."],
+    });
+  });
+
+  it("starts a new text bubble for each saved assistant message", () => {
+    const items = messagesToItems([
+      message(1, "user", { role: "user", content: "hi" }),
+      message(1, "assistant", { role: "assistant", content: [{ type: "text", text: "First." }] }),
+      message(2, "assistant", { role: "assistant", content: "Second." }),
+    ]);
+    expect(items.filter((item) => item.kind === "assistant").map((item) => (item as { text: string }).text)).toEqual([
+      "First.",
+      "Second.",
+    ]);
+  });
+
+  it("treats a thrown tool error as a failed step", () => {
+    const items = messagesToItems([
+      message(1, "assistant", {
+        role: "assistant",
+        content: [{ type: "tool-call", toolCallId: "c1", toolName: "view_cart", input: {} }],
+      }),
+      message(1, "tool", {
+        role: "tool",
+        content: [{ type: "tool-result", toolCallId: "c1", toolName: "view_cart", output: { type: "error-text", value: "boom" } }],
+      }),
+    ]);
+    expect(items[0]).toMatchObject({ status: "blocked", error: { code: "TOOL_FAILED" } });
+  });
+});
+
+// ---------- Live events ----------
+
+describe("applyEvent", () => {
+  it("joins text pieces into one bubble until a tool step comes", () => {
+    let items: ChatItem[] = [];
+    items = applyEvent(items, { event: "text", data: { delta: "Hel" } });
+    items = applyEvent(items, { event: "text", data: { delta: "lo" } });
+    items = applyEvent(items, { event: "tool_call", data: { id: "c1", name: "view_cart", input: {} } });
+    items = applyEvent(items, { event: "text", data: { delta: "Done" } });
+    expect(items.map((item) => item.kind)).toEqual(["assistant", "tool", "assistant"]);
+    expect(items[0]).toMatchObject({ text: "Hello" });
+  });
+
+  it("marks a tool done or blocked, and adds the extra-confirmation notice", () => {
+    let items: ChatItem[] = [];
+    items = applyEvent(items, { event: "tool_call", data: { id: "c1", name: "place_order", input: {} } });
+    expect(items[0]).toMatchObject({ status: "running" });
+    items = applyEvent(items, {
+      event: "tool_result",
+      data: {
+        id: "c1",
+        name: "place_order",
+        ok: false,
+        error: { code: "EXTRA_CONFIRMATION_REQUIRED", message: "x", details: { total: 2100, reasons: ["Above Rs 2000."] } },
+      },
+    });
+    expect(items[0]).toMatchObject({ status: "blocked" });
+    expect(items[1]).toMatchObject({ kind: "notice", tone: "warning", text: "The total is Rs 2100.", reasons: ["Above Rs 2000."] });
+  });
+
+  it("ignores events that are not chat items", () => {
+    const items: ChatItem[] = [];
+    expect(applyEvent(items, { event: "cart", data: { cart } })).toBe(items);
+    expect(applyEvent(items, { event: "done", data: {} })).toBe(items);
+  });
+});
+
+// ---------- "Try again" (point 1) ----------
+
+describe("retryMessage", () => {
+  const tool = (name: string, status: ToolItem["status"]): ToolItem => ({ kind: "tool", id: name, name, input: {}, status });
+
+  it("repeats the message when the failed reply changed nothing", () => {
+    const failed: ChatItem[] = [tool("search_restaurants", "done"), tool("add_to_cart", "running")];
+    expect(retryMessage(failed, "one masala dosa")).toBe("one masala dosa");
+    expect(retryMessage([], "one masala dosa")).toBe("one masala dosa");
+  });
+
+  it("a blocked add did not change the cart, so it repeats too", () => {
+    expect(retryMessage([tool("add_to_cart", "blocked")], "lemon rice")).toBe("lemon rice");
+  });
+
+  it.each(["add_to_cart", "update_cart_item", "place_order", "cancel_order"])(
+    "asks to continue when %s had already worked",
+    (name) => {
+      const failed: ChatItem[] = [tool("search_restaurants", "done"), tool(name, "done")];
+      expect(retryMessage(failed, "one masala dosa")).toBe(CONTINUE_MESSAGE);
+    },
+  );
+});
+
+// ---------- Preview buttons (point 3) ----------
+
+describe("previewState", () => {
+  const base = { preview, isLatest: true, usedForOrder: false, cart, now: NOW };
+
+  it("is active when it is the latest, not expired and matches the cart", () => {
+    expect(previewState(base)).toBe("active");
+  });
+
+  it("is off for an older preview or one already used for an order", () => {
+    expect(previewState({ ...base, isLatest: false })).toBe("old");
+    expect(previewState({ ...base, usedForOrder: true })).toBe("used");
+  });
+
+  it("expires at expires_at", () => {
+    expect(previewState({ ...base, now: Date.parse(preview.expires_at) - 1 })).toBe("active");
+    expect(previewState({ ...base, now: Date.parse(preview.expires_at) })).toBe("expired");
+  });
+
+  it("is off when the cart's items, quantities, prices, total or restaurant changed", () => {
+    const two = { ...dosaLine, quantity: 2, line_total: 686 };
+    expect(previewState({ ...base, cart: { ...cart, items: [two], subtotal: 686 } })).toBe("changed");
+    expect(previewState({ ...base, cart: { ...cart, items: [{ ...dosaLine, unit_price: 350 }] } })).toBe("changed");
+    expect(previewState({ ...base, cart: { ...cart, subtotal: 400 } })).toBe("changed");
+    expect(previewState({ ...base, cart: { ...cart, items: [], subtotal: 0, restaurant: null } })).toBe("changed");
+    expect(previewState({ ...base, cart: null })).toBe("changed");
+  });
+
+  it("after a refresh: an old preview that still matches the cart stays active only until it expires", () => {
+    const restored = messagesToItems([
+      message(1, "assistant", {
+        role: "assistant",
+        content: [{ type: "tool-call", toolCallId: "c1", toolName: "preview_order", input: {} }],
+      }),
+      message(1, "tool", {
+        role: "tool",
+        content: [{ type: "tool-result", toolCallId: "c1", toolName: "preview_order", output: json(preview) }],
+      }),
+    ]);
+    const latest = latestPreviewInfo(restored);
+    const card = restored.find((item) => item.kind === "preview")!;
+    expect(latest).toEqual({ id: card.id, usedForOrder: false });
+
+    const state = (now: number) =>
+      previewState({ preview, isLatest: card.id === latest.id, usedForOrder: latest.usedForOrder, cart, now });
+    expect(state(NOW)).toBe("active");
+    expect(state(NOW + 11 * 60 * 1000)).toBe("expired");
+  });
+});
+
+describe("latestPreviewInfo", () => {
+  it("knows the latest preview and whether an order came after it", () => {
+    const items: ChatItem[] = [
+      { kind: "preview", id: "p1", preview },
+      { kind: "order", id: "o1", order },
+      { kind: "preview", id: "p2", preview },
+    ];
+    expect(latestPreviewInfo(items)).toEqual({ id: "p2", usedForOrder: false });
+    expect(latestPreviewInfo([...items, { kind: "order", id: "o2", order }])).toEqual({ id: "p2", usedForOrder: true });
+    expect(latestPreviewInfo([])).toEqual({ id: null, usedForOrder: false });
+  });
+});
+
+// ---------- Plain words ----------
+
+describe("toolLabel", () => {
+  const tool = (patch: Partial<ToolItem>): ToolItem => ({ kind: "tool", id: "c1", name: "search_restaurants", input: {}, status: "done", ...patch });
+
+  it("says what happened in plain words", () => {
+    expect(toolLabel(tool({ result: { total_restaurants: 5 } }))).toBe("Searched restaurants: 5 found");
+    expect(toolLabel(tool({ status: "running" }))).toBe("Searching restaurants");
+    expect(toolLabel(tool({ name: "add_to_cart", input: { dish_id: "D0001" }, result: cart }))).toBe("Added to cart: Mysore Masala Dosa");
+    expect(toolLabel(tool({ name: "preview_order", result: preview }))).toBe("Prepared the order preview: Rs 343");
+    expect(
+      toolLabel(tool({ name: "add_to_cart", status: "blocked", error: { code: "ALLERGEN_BLOCKED", message: "x" } })),
+    ).toBe("Could not add to cart: not safe for your allergies");
+    expect(
+      toolLabel(tool({ name: "place_order", status: "blocked", error: { code: "USER_NOT_CONFIRMED", message: "x" } })),
+    ).toBe("Waiting for your yes before placing the order");
+  });
+});
+
+describe("rulesInForce", () => {
+  const profile = { email: "a@b.c", address: null, city: "Bengaluru", diet: "veg" as const, allergens: ["peanut"], default_budget: 500 };
+
+  it("shows the profile rules", () => {
+    expect(rulesInForce(profile, { diet: null, avoid_allergens: [] })).toEqual(["Veg", "No peanut", "Budget Rs 500", "Bengaluru"]);
+  });
+
+  it("adds chat rules, and a chat diet only counts when stricter", () => {
+    expect(rulesInForce(profile, { diet: "jain", avoid_allergens: ["tree_nut"] })).toEqual([
+      "Jain",
+      "No peanut",
+      "No tree nut",
+      "Budget Rs 500",
+      "Bengaluru",
+    ]);
+    expect(rulesInForce(profile, { diet: "nonveg", avoid_allergens: [] })[0]).toBe("Veg");
+  });
+});

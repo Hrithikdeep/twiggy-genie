@@ -1,0 +1,307 @@
+// What the chat shows, as a list of items. Live SSE events and saved messages
+// (after a page refresh) both become the same items, through applyEvent().
+import type { Cart, Order, OrderStatus, Preview, StoredMessage } from "../api.js";
+
+export type ToolError = { code: string; message: string; details?: Record<string, unknown> };
+export type ToolStatus = "running" | "done" | "blocked";
+
+export type ToolItem = {
+  kind: "tool";
+  id: string; // the tool call id
+  name: string;
+  input: Record<string, unknown>;
+  status: ToolStatus;
+  result?: Record<string, unknown>;
+  error?: ToolError;
+};
+
+export type ChatItem =
+  | { kind: "user"; id: string; text: string }
+  | { kind: "assistant"; id: string; text: string }
+  | ToolItem
+  | { kind: "preview"; id: string; preview: Preview }
+  | { kind: "order"; id: string; order: Order }
+  | { kind: "notice"; id: string; tone: "warning" | "danger"; title: string; text: string; reasons: string[] }
+  | { kind: "error"; id: string; message: string; canRetry: boolean };
+
+// One SSE event from POST /api/chat.
+export type ChatEvent = { event: string; data: any };
+
+// ---------- Live events ----------
+
+// Returns a new list; never changes the old one (React needs that).
+export function applyEvent(items: ChatItem[], { event, data }: ChatEvent): ChatItem[] {
+  switch (event) {
+    case "text":
+      return appendText(items, String(data.delta ?? ""));
+    case "tool_call":
+      return [...items, { kind: "tool", id: data.id, name: data.name, input: data.input ?? {}, status: "running" }];
+    case "tool_result":
+      return applyToolResult(items, data);
+    default:
+      return items; // cart, done and error are handled by use-chat.ts
+  }
+}
+
+function appendText(items: ChatItem[], delta: string): ChatItem[] {
+  const last = items.at(-1);
+  if (last?.kind === "assistant") {
+    return [...items.slice(0, -1), { ...last, text: last.text + delta }];
+  }
+  return [...items, { kind: "assistant", id: `text-${items.length}`, text: delta }];
+}
+
+function applyToolResult(
+  items: ChatItem[],
+  data: { id: string; name: string; ok: boolean; result?: any; error?: ToolError },
+): ChatItem[] {
+  const updated = items.map((item): ChatItem =>
+    item.kind === "tool" && item.id === data.id
+      ? { ...item, status: data.ok ? "done" : "blocked", result: data.result, error: data.error }
+      : item,
+  );
+
+  // Some results also get their own card or notice.
+  if (data.ok && data.name === "preview_order") {
+    return [...updated, { kind: "preview", id: `preview-${data.id}`, preview: data.result }];
+  }
+  if (data.ok && data.name === "place_order") {
+    return [...updated, { kind: "order", id: `order-${data.id}`, order: data.result }];
+  }
+  const notice = !data.ok && data.error ? noticeFor(data.id, data.error) : null;
+  return notice ? [...updated, notice] : updated;
+}
+
+// Clear notices for the three errors a user must understand.
+function noticeFor(id: string, error: ToolError): ChatItem | null {
+  const details = error.details ?? {};
+  const reasons = Array.isArray(details.reasons) ? details.reasons.map(String) : [];
+  if (error.code === "EXTRA_CONFIRMATION_REQUIRED") {
+    return {
+      kind: "notice",
+      id: `notice-${id}`,
+      tone: "warning",
+      title: "This order needs a second yes",
+      text: typeof details.total === "number" ? `The total is Rs ${details.total}.` : "",
+      reasons,
+    };
+  }
+  if (error.code === "ALLERGEN_BLOCKED" || error.code === "DIET_BLOCKED") {
+    const dish = typeof details.dish_name === "string" ? details.dish_name : "This dish";
+    return {
+      kind: "notice",
+      id: `notice-${id}`,
+      tone: "danger",
+      title: error.code === "ALLERGEN_BLOCKED" ? "Blocked for your allergies" : "Not in your diet",
+      text: `${dish} was not added.`,
+      reasons: reasons.length > 0 ? reasons : [error.message],
+    };
+  }
+  return null;
+}
+
+// ---------- Saved messages (after a page refresh) ----------
+
+type Part = { type: string; text?: string; toolCallId?: string; toolName?: string; input?: unknown; output?: any };
+
+// Saved AI SDK messages -> the same events the live stream sends -> items.
+export function messagesToItems(messages: StoredMessage[]): ChatItem[] {
+  let items: ChatItem[] = [];
+  messages.forEach((message, index) => {
+    const content = message.content as { role?: string; content?: string | Part[] };
+    const parts: Part[] =
+      typeof content.content === "string" ? [{ type: "text", text: content.content }] : (content.content ?? []);
+
+    if (message.role === "user") {
+      const text = parts.map((part) => part.text ?? "").join("");
+      items = [...items, { kind: "user", id: `user-${index}`, text }];
+      return;
+    }
+
+    let startedText = false; // each saved assistant message starts its own text bubble
+    for (const part of parts) {
+      if (part.type === "text" && part.text) {
+        if (!startedText && items.at(-1)?.kind === "assistant") {
+          items = [...items, { kind: "assistant", id: `text-${items.length}`, text: "" }];
+        }
+        items = applyEvent(items, { event: "text", data: { delta: part.text } });
+        startedText = true;
+      } else if (part.type === "tool-call") {
+        items = applyEvent(items, {
+          event: "tool_call",
+          data: { id: part.toolCallId, name: part.toolName, input: part.input },
+        });
+      } else if (part.type === "tool-result") {
+        items = applyEvent(items, { event: "tool_result", data: savedToolResult(part) });
+      }
+    }
+  });
+  return items;
+}
+
+// The AI SDK saves tool outputs as { type: "json", value } (or an error type).
+function savedToolResult(part: Part) {
+  const output = part.output ?? {};
+  const value = output.type === "json" ? output.value : null;
+  if (value && typeof value === "object" && !("error" in value)) {
+    return { id: part.toolCallId, name: part.toolName, ok: true, result: value };
+  }
+  const error: ToolError = value?.error ?? { code: "TOOL_FAILED", message: "The tool failed." };
+  return { id: part.toolCallId, name: part.toolName, ok: false, error };
+}
+
+// ---------- "Try again" ----------
+
+export const CONTINUE_MESSAGE = "Please continue from where you stopped";
+
+// Tools that change the cart or an order.
+const CHANGING_TOOLS = new Set(["add_to_cart", "update_cart_item", "place_order", "cancel_order"]);
+
+// What "Try again" sends. If the failed reply already changed something,
+// sending the same message again could do it twice (two dosas instead of one).
+export function retryMessage(failedReplyItems: ChatItem[], originalMessage: string): string {
+  const changedSomething = failedReplyItems.some(
+    (item) => item.kind === "tool" && item.status === "done" && CHANGING_TOOLS.has(item.name),
+  );
+  return changedSomething ? CONTINUE_MESSAGE : originalMessage;
+}
+
+// ---------- Preview buttons ----------
+
+export type PreviewState = "active" | "old" | "used" | "expired" | "changed";
+
+// Only the latest preview can be confirmed, and only while it still matches the cart.
+export function previewState(options: {
+  preview: Preview;
+  isLatest: boolean;
+  usedForOrder: boolean; // an order card came after it
+  cart: Cart | null;
+  now: number;
+}): PreviewState {
+  const { preview, cart } = options;
+  if (!options.isLatest) return "old";
+  if (options.usedForOrder) return "used";
+  if (Date.parse(preview.expires_at) <= options.now) return "expired";
+  if (!cart || !cartMatches(preview, cart)) return "changed";
+  return "active";
+}
+
+function cartMatches(preview: Preview, cart: Cart): boolean {
+  const key = (item: { dish_id: string; quantity: number; unit_price: number }) =>
+    `${item.dish_id}:${item.quantity}:${item.unit_price}`;
+  const previewItems = preview.items.map(key).sort().join("|");
+  const cartItems = cart.items.map(key).sort().join("|");
+  return (
+    cart.restaurant?.id === preview.restaurant.id &&
+    previewItems === cartItems &&
+    cart.subtotal + preview.delivery_fee === preview.total
+  );
+}
+
+// Which preview is the latest, and whether an order came after it.
+export function latestPreviewInfo(items: ChatItem[]): { id: string | null; usedForOrder: boolean } {
+  let id: string | null = null;
+  let usedForOrder = false;
+  for (const item of items) {
+    if (item.kind === "preview") {
+      id = item.id;
+      usedForOrder = false;
+    } else if (item.kind === "order" && id !== null) {
+      usedForOrder = true;
+    }
+  }
+  return { id, usedForOrder };
+}
+
+// ---------- Words for the tool trace ----------
+
+const RUNNING: Record<string, string> = {
+  search_restaurants: "Searching restaurants",
+  get_menu: "Opening the menu",
+  add_to_cart: "Adding to cart",
+  view_cart: "Checking the cart",
+  update_cart_item: "Updating the cart",
+  preview_order: "Preparing the order preview",
+  place_order: "Placing the order",
+  track_order: "Checking the order status",
+  cancel_order: "Cancelling the order",
+  get_profile: "Reading your profile",
+};
+
+const FAILED: Record<string, string> = {
+  search_restaurants: "Search did not work",
+  get_menu: "Could not open the menu",
+  add_to_cart: "Could not add to cart",
+  view_cart: "Could not read the cart",
+  update_cart_item: "Could not update the cart",
+  preview_order: "Could not prepare the preview",
+  place_order: "Order not placed",
+  track_order: "Could not check the order",
+  cancel_order: "Could not cancel the order",
+  get_profile: "Could not read your profile",
+};
+
+const STATUS_WORDS: Record<OrderStatus, string> = {
+  PLACED: "Placed",
+  ACCEPTED: "Accepted",
+  PREPARING: "Preparing",
+  OUT_FOR_DELIVERY: "Out for delivery",
+  DELIVERED: "Delivered",
+  CANCELLED: "Cancelled",
+};
+
+export function statusWord(status: string): string {
+  return STATUS_WORDS[status as OrderStatus] ?? status;
+}
+
+// "Searched restaurants: 5 found", "Could not add to cart: not safe for your allergies"...
+export function toolLabel(item: ToolItem): string {
+  if (item.status === "running") return RUNNING[item.name] ?? `Running ${item.name}`;
+  if (item.status === "blocked") {
+    if (item.error?.code === "USER_NOT_CONFIRMED") return "Waiting for your yes before placing the order";
+    const why: Record<string, string> = {
+      ALLERGEN_BLOCKED: "not safe for your allergies",
+      DIET_BLOCKED: "not in your diet",
+      RESTAURANT_CLOSED: "the restaurant is closed",
+      CART_HAS_OTHER_RESTAURANT: "the cart has another restaurant's dishes",
+      EXTRA_CONFIRMATION_REQUIRED: "needs a second yes",
+      OVER_MAX_TOTAL: "the total is above your limit",
+    };
+    const reason = item.error ? why[item.error.code] : undefined;
+    const failed = FAILED[item.name] ?? `${item.name} failed`;
+    return reason ? `${failed}: ${reason}` : failed;
+  }
+
+  const result = item.result ?? {};
+  const dishName = (items: unknown) =>
+    (Array.isArray(items) ? items : []).find((line: LineLike) => line.dish_id === item.input.dish_id)?.name ??
+    String(item.input.dish_id ?? "a dish");
+  switch (item.name) {
+    case "search_restaurants":
+      return `Searched restaurants: ${Number(result.total_restaurants ?? 0)} found`;
+    case "get_menu":
+      return `Opened the menu: ${(result.restaurant as { name?: string })?.name ?? "restaurant"}`;
+    case "add_to_cart":
+      return `Added to cart: ${dishName(result.items)}`;
+    case "view_cart":
+      return `Checked the cart: ${(result.items as unknown[] | undefined)?.length ?? 0} items`;
+    case "update_cart_item":
+      return item.input.quantity === 0
+        ? "Removed a dish from the cart"
+        : `Changed quantity: ${dishName(result.items)} x ${String(item.input.quantity)}`;
+    case "preview_order":
+      return `Prepared the order preview: Rs ${Number(result.total ?? 0)}`;
+    case "place_order":
+      return "Placed the order";
+    case "track_order":
+      return `Checked the order: ${statusWord(String(result.status ?? ""))}`;
+    case "cancel_order":
+      return "Cancelled the order";
+    case "get_profile":
+      return "Read your profile";
+    default:
+      return `Used ${item.name}`;
+  }
+}
+
+type LineLike = { dish_id?: string; name?: string };

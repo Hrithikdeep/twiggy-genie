@@ -16,6 +16,8 @@ const webBuildDir = path.resolve("dist/web");
 export type AppOptions = {
   // Max signups and max logins per IP per 15 minutes. Tests raise it.
   authRateLimit?: number;
+  // Max demo users per IP per 15 minutes (default 20).
+  demoRateLimit?: number;
   // Model, /mcp address and rate limit for Genie. Tests pass a mock model.
   genie?: GenieOptions;
 };
@@ -38,7 +40,7 @@ export function createApp(pool: pg.Pool, options: AppOptions = {}) {
     res.json({ status: "ok" });
   });
 
-  app.use("/api", authRoutes(pool, options.authRateLimit ?? 10));
+  app.use("/api", authRoutes(pool, options.authRateLimit ?? 10, options.demoRateLimit));
   app.use("/api", profileRoutes(pool));
   app.use("/api", evalRoutes(pool));
   app.use("/api", commerceRoutes(pool));

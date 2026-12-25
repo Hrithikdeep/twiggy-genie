@@ -7,7 +7,7 @@
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
     "strict": true,
-    "types": [],
+    "types": ["vite/client"], // lets TypeScript understand CSS imports
     "noEmit": true,
     "skipLibCheck": true
   },

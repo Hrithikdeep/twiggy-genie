@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 import { Router, type Response } from "express";
 import type pg from "pg";
 import { z } from "zod";
 import { HttpError } from "../http/errors.js";
+import { cleanProfile } from "../profile/profile.js";
 import { hashPassword, verifyDummyPassword, verifyPassword } from "./passwords.js";
 import { rateLimit } from "./rate-limit.js";
 import { currentUserId, readToken, requireUser, SESSION_COOKIE } from "./require-user.js";
@@ -10,6 +12,20 @@ import { createToken, deleteToken } from "./tokens.js";
 const SESSION_DAYS = 7; // login cookie
 const API_TOKEN_DAYS = 30; // tokens for Claude Desktop or Cursor
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
+// Several judges may share one office network (one IP), so this is not tiny.
+export const DEMO_RATE_LIMIT = 20;
+
+// Not a scrypt hash, so verifyPassword() can never match it: demo users can't log in.
+const DEMO_PASSWORD_HASH = "!demo-no-login";
+
+// Every demo user starts with this profile.
+const DEMO_PROFILE = {
+  address: "Demo address, Indiranagar, Bengaluru",
+  city: "Bengaluru",
+  diet: "veg" as const,
+  allergens: ["peanut"],
+  defaultBudget: 500,
+};
 
 const signupSchema = z
   .object({
@@ -40,10 +56,11 @@ async function startSession(res: Response, pool: pg.Pool, userId: number): Promi
 }
 
 // authRateLimit: max signups and max logins per IP per 15 minutes.
-export function authRoutes(pool: pg.Pool, authRateLimit: number): Router {
+export function authRoutes(pool: pg.Pool, authRateLimit: number, demoRateLimit = DEMO_RATE_LIMIT): Router {
   const router = Router();
   const signupLimit = rateLimit({ max: authRateLimit, windowMs: FIFTEEN_MINUTES });
   const loginLimit = rateLimit({ max: authRateLimit, windowMs: FIFTEEN_MINUTES });
+  const demoLimit = rateLimit({ max: demoRateLimit, windowMs: FIFTEEN_MINUTES });
 
   router.post("/auth/signup", signupLimit, async (req, res) => {
     const body = signupSchema.parse(req.body);
@@ -86,6 +103,30 @@ export function authRoutes(pool: pg.Pool, authRateLimit: number): Router {
 
     await startSession(res, pool, user.id);
     res.json({ user: { id: user.id, email } });
+  });
+
+  // "Try demo": a fresh user with a ready profile, logged in with the normal cookie.
+  router.post("/auth/demo", demoLimit, async (_req, res) => {
+    const profile = await cleanProfile(pool, DEMO_PROFILE);
+    const email = `demo-${randomUUID()}@demo.twiggy.local`;
+    const inserted = await pool.query<{ id: number }>(
+      `INSERT INTO users (email, password_hash, address, city, lat, lng, diet, allergens, default_budget)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       RETURNING id`,
+      [
+        email,
+        DEMO_PASSWORD_HASH,
+        profile.address,
+        profile.city,
+        profile.lat,
+        profile.lng,
+        profile.diet,
+        profile.allergens,
+        profile.defaultBudget,
+      ],
+    );
+    await startSession(res, pool, inserted.rows[0].id);
+    res.status(201).json({ user: { id: inserted.rows[0].id, email } });
   });
 
   // Deletes the current token (cookie or Bearer) and clears the cookie.
