@@ -2,7 +2,7 @@
 // Chat events update it (use-chat.ts), and so do its own buttons.
 import { useState } from "react";
 import { api, type Cart, friendlyMessage } from "../api.js";
-import { EmptyState, ErrorState, Loading } from "./States.js";
+import { ErrorState, Loading } from "./States.js";
 
 type Props = {
   cart: Cart | null;
@@ -10,9 +10,10 @@ type Props = {
   busy: boolean; // Genie is replying: wait, so both don't change the cart at once
   onChange: (cart: Cart) => void;
   onReload: () => void;
+  ruleHint: string | null; // "Only veg dishes without peanut can be added."
 };
 
-export function CartPanel({ cart, error, busy, onChange, onReload }: Props) {
+export function CartPanel({ cart, error, busy, onChange, onReload, ruleHint }: Props) {
   const [working, setWorking] = useState<string | null>(null); // dish id being changed
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -38,9 +39,11 @@ export function CartPanel({ cart, error, busy, onChange, onReload }: Props) {
     <div className="cart">
       <h2 className="cart-title">Your cart</h2>
       {cart.items.length === 0 ? (
-        <EmptyState title="Your cart is empty">
-          <p className="muted">Ask Genie for something to eat.</p>
-        </EmptyState>
+        <div className="empty-card">
+          <p className="empty-title">Your cart is empty</p>
+          <p className="muted small">Genie adds dishes here as you chat. You can change quantities here too.</p>
+          {ruleHint && <p className="rule-hint small">{ruleHint}</p>}
+        </div>
       ) : (
         <>
           {cart.restaurant && <p className="muted">{cart.restaurant.name}</p>}

@@ -147,7 +147,9 @@ export const searchOutput = z.looseObject({
     total: z.number(),
     because_of_diet: z.number(),
     because_of_allergens: z.number(),
+    allergens: strings, // which of the user's allergens hid dishes
   }),
+  hidden_message: z.string().optional(), // left out when dishes were found and none hidden
   warnings: strings,
   restaurants: z.array(
     z.looseObject({

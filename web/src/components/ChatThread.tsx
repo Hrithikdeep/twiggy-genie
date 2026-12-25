@@ -1,18 +1,25 @@
-// The list of chat items, or example prompts when the chat is empty.
+// The chat: user bubbles, Genie's plain text, one block of tool steps per reply,
+// and cards for previews, orders and notices. Example prompts when it is empty.
 import { useEffect, useRef } from "react";
 import type { Cart } from "../api.js";
-import { type ChatItem, latestPreviewInfo } from "../lib/chat-items.js";
+import { type ChatItem, groupItems, latestPreviewInfo } from "../lib/chat-items.js";
 import { renderText } from "../lib/render-text.js";
 import { Notice } from "./Notice.js";
 import { OrderCard } from "./OrderCard.js";
 import { PreviewCard } from "./PreviewCard.js";
-import { ToolStep } from "./ToolStep.js";
+import { ToolSteps } from "./ToolStep.js";
 
-export const EXAMPLE_PROMPTS = [
-  "Order something spicy and veg under 300",
-  "Get me a light jain lunch",
-  "Show me Chinese options that arrive in 30 minutes",
-  "Bhai kuch paneer wala bhej do, 400 ke andar",
+const EXAMPLE_PROMPTS = [
+  { text: "Order something spicy and veg under 300" },
+  { text: "Get me a light jain lunch" },
+  { text: "Show me Chinese options that arrive in 30 minutes" },
+  { text: "Bhai kuch paneer wala bhej do, 400 ke andar", note: "Hinglish works too" },
+];
+
+const HOW_IT_WORKS = [
+  { title: "Ask", text: "A dish, a mood, a budget or a time." },
+  { title: "Checked", text: "Every dish is checked against your rules, in code." },
+  { title: "Say yes", text: "Nothing is ordered until you confirm." },
 ];
 
 type Props = {
@@ -35,12 +42,27 @@ export function ChatThread({ items, cart, streaming, onSend, onRetry }: Props) {
     return (
       <div className="chat-empty">
         <h2>What would you like to eat?</h2>
-        <p className="muted">Genie searches, fills your cart and shows a preview. Nothing is ordered until you say yes.</p>
+        <p className="muted">Say it the way you would tell a friend. Genie finds it and fills your cart.</p>
+        <ol className="how-steps">
+          {HOW_IT_WORKS.map((step, index) => (
+            <li key={step.title}>
+              <span className="how-number" aria-hidden="true">
+                {index + 1}
+              </span>
+              <span>
+                <strong>{step.title}</strong>
+                <span className="muted">{step.text}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+        <h3 className="section-label">Try one</h3>
         <ul className="example-prompts">
           {EXAMPLE_PROMPTS.map((prompt) => (
-            <li key={prompt}>
-              <button type="button" className="example-prompt" onClick={() => onSend(prompt)} disabled={streaming}>
-                {prompt}
+            <li key={prompt.text}>
+              <button type="button" className="example-prompt" onClick={() => onSend(prompt.text)} disabled={streaming}>
+                <span>{prompt.text}</span>
+                {prompt.note && <span className="example-note">{prompt.note}</span>}
               </button>
             </li>
           ))}
@@ -54,24 +76,24 @@ export function ChatThread({ items, cart, streaming, onSend, onRetry }: Props) {
 
   return (
     <div className="chat-items">
-      {items.map((item) => {
+      {groupItems(items).map((item) => {
         switch (item.kind) {
           case "user":
             return (
-              <div key={item.id} className="bubble bubble-user">
+              <div key={item.id} className="bubble-user">
                 <span className="visually-hidden">You said: </span>
                 {item.text}
               </div>
             );
           case "assistant":
             return (
-              <div key={item.id} className="bubble bubble-genie">
+              <div key={item.id} className="genie-text">
                 <span className="visually-hidden">Genie said: </span>
                 {renderText(item.text)}
               </div>
             );
-          case "tool":
-            return <ToolStep key={item.id} item={item} />;
+          case "steps":
+            return <ToolSteps key={item.id} tools={item.tools} />;
           case "preview":
             return (
               <PreviewCard
@@ -113,7 +135,8 @@ export function ChatThread({ items, cart, streaming, onSend, onRetry }: Props) {
       })}
       {streaming && lastItem?.kind === "user" && (
         <p className="muted thinking" role="status">
-          Genie is thinking...
+          <span className="thinking-dots" aria-hidden="true" />
+          Genie is thinking
         </p>
       )}
       <div ref={endRef} />

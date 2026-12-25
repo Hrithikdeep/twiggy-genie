@@ -108,6 +108,8 @@ export function friendlyMessage(error: unknown): string {
   if (error.status === 0) return "You seem to be offline. Check your connection and try again.";
   if (error.status === 401) return "Please log in again.";
   if (error.code === "CHAT_BUSY") return "Genie is still answering your last message. Please wait a moment.";
+  // The server's message names the raw status ("This order is CANCELLED ..."): say it plainly.
+  if (error.code === "CANNOT_CANCEL") return "This order can no longer be cancelled.";
   if (error.status === 429) {
     const minutes = Math.max(1, Math.ceil((error.retryAfterSeconds ?? 60) / 60));
     return `Too many requests. Please wait about ${minutes} minute${minutes === 1 ? "" : "s"} and try again.`;

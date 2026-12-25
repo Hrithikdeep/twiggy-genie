@@ -457,6 +457,13 @@ describe("guardrails through MCP", () => {
     expect(search.hidden_unsafe_dishes.because_of_allergens).toBeGreaterThan(0);
   });
 
+  it("search says why dishes were hidden in hidden_message", async () => {
+    const client = await connectV2(await newToken({ diet: "veg", city: "Bengaluru", allergens: ["peanut"] }));
+    const search = await ok(client, "search_restaurants", { text: "lemon rice" });
+    expect(search.total_dishes).toBe(0);
+    expect(search.hidden_message).toBe("7 matching dishes were hidden: they contain peanut, which is in your allergies.");
+  });
+
   it("blocks a dish outside the user's diet", async () => {
     const chicken = await dishWhere("d.id = 'D0002'"); // Chettinad Chicken
     const client = await connectV1(await newToken({ diet: "veg", city: chicken.city }));

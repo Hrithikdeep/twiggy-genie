@@ -12,6 +12,39 @@ import { matchesAllWords, toSearchWords } from "./text-match.js";
 const MAX_RESTAURANTS = 10;
 const MAX_DISHES_PER_RESTAURANT = 5;
 
+// allergens: which of the user's allergens hid at least one dish (sorted).
+type Hidden = { total: number; because_of_diet: number; because_of_allergens: number; allergens: string[] };
+
+const DIET_WORD: Record<string, string> = { jain: "Jain-friendly", veg: "veg", eggetarian: "eggetarian", nonveg: "nonveg" };
+
+// "peanut", "peanut or sesame", "peanut, sesame or tree nut"
+function joinWithOr(words: string[]): string {
+  const clean = words.map((word) => word.replaceAll("_", " "));
+  return clean.length < 2 ? clean.join("") : `${clean.slice(0, -1).join(", ")} or ${clean.at(-1)}`;
+}
+
+// One plain sentence saying why the user sees fewer (or no) dishes.
+// Undefined when dishes were found and nothing was hidden: nothing to explain.
+export function hiddenMessage(
+  hidden: Hidden,
+  diet: string | null,
+  shown: number,
+  city: string,
+): string | undefined {
+  if (hidden.total === 0) return shown === 0 ? `No matching dishes in ${city}.` : undefined;
+
+  const { allergens } = hidden;
+  const one = hidden.total === 1;
+  const count = `${hidden.total} matching ${one ? "dish was" : "dishes were"} hidden`;
+  const allergy =
+    allergens.length > 0 ? `${joinWithOr(allergens)}, which ${allergens.length === 1 ? "is" : "are"} in your allergies` : null;
+  const dietWord = DIET_WORD[diet ?? ""] ?? "allowed by your diet";
+
+  if (allergy && hidden.because_of_diet > 0) return `${count}: some contain ${allergy}, and some are not ${dietWord}.`;
+  if (allergy) return `${count}: ${one ? "it contains" : "they contain"} ${allergy}.`;
+  return `${count}: ${one ? "it is" : "they are"} not ${dietWord}.`;
+}
+
 type SearchRow = {
   restaurant_id: string;
   restaurant_name: string;
@@ -119,7 +152,7 @@ export async function searchRestaurants(db: Db, userId: number, filters: SearchI
   const dishWords = toSearchWords(filters.text);
   const restaurantWords = toSearchWords(filters.restaurant_name);
   const byRestaurant = new Map<string, RestaurantResult>();
-  const hidden = { total: 0, because_of_diet: 0, because_of_allergens: 0 };
+  const hidden: Hidden = { total: 0, because_of_diet: 0, because_of_allergens: 0, allergens: [] };
 
   for (const row of result.rows) {
     if (!matchesAllWords(row.dish_name, dishWords)) continue;
@@ -136,6 +169,9 @@ export async function searchRestaurants(db: Db, userId: number, filters: SearchI
       hidden.total += 1;
       if (safety.reasons.some((reason) => reason.code === "DIET_BLOCKED")) hidden.because_of_diet += 1;
       if (safety.reasons.some((reason) => reason.code === "ALLERGEN_BLOCKED")) hidden.because_of_allergens += 1;
+      for (const reason of safety.reasons) {
+        if (reason.allergen && !hidden.allergens.includes(reason.allergen)) hidden.allergens.push(reason.allergen);
+      }
       continue;
     }
 
@@ -185,6 +221,8 @@ export async function searchRestaurants(db: Db, userId: number, filters: SearchI
     dishes: restaurant.dishes.sort(dishSorts[filters.sort]).slice(0, MAX_DISHES_PER_RESTAURANT),
   }));
 
+  hidden.allergens.sort(); // the same order every time
+
   return {
     city: user.city,
     sort: filters.sort,
@@ -192,6 +230,8 @@ export async function searchRestaurants(db: Db, userId: number, filters: SearchI
     total_restaurants: all.length,
     total_dishes: totalDishes,
     hidden_unsafe_dishes: hidden,
+    // Left out when nothing needs explaining (dishes found, none hidden).
+    hidden_message: hiddenMessage(hidden, rules.diet, totalDishes, user.city),
     warnings: safetyWarnings(rules),
     restaurants: top,
   };

@@ -1,20 +1,10 @@
-// Loading, empty and error states, the same everywhere.
-import type { ReactNode } from "react";
+// Loading and error states, the same everywhere. (Empty states use .empty-card.)
 
 export function Loading({ label = "Loading" }: { label?: string }) {
   return (
     <div className="state" role="status">
       <span className="spinner" aria-hidden="true" />
       <span>{label}...</span>
-    </div>
-  );
-}
-
-export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
-  return (
-    <div className="state state-empty">
-      <p className="state-title">{title}</p>
-      {children}
     </div>
   );
 }

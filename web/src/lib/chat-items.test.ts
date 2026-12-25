@@ -4,6 +4,7 @@ import {
   applyEvent,
   type ChatItem,
   CONTINUE_MESSAGE,
+  groupItems,
   latestPreviewInfo,
   messagesToItems,
   previewState,
@@ -11,7 +12,7 @@ import {
   type ToolItem,
   toolLabel,
 } from "./chat-items.js";
-import { rulesInForce } from "./rules.js";
+import { cartRuleHint, rulesInForce } from "./rules.js";
 
 // ---------- Test data ----------
 
@@ -307,5 +308,90 @@ describe("rulesInForce", () => {
       "Bengaluru",
     ]);
     expect(rulesInForce(profile, { diet: "nonveg", avoid_allergens: [] })[0]).toBe("Veg");
+  });
+});
+
+// ---------- Step 7C ----------
+
+describe("Genie cancels an order (bug 1)", () => {
+  it("a cancel_order result updates the order card, so it stops offering Cancel", () => {
+    const placed = { ...order, can_cancel: true, history: [{ status: "PLACED", changed_at: "2026-12-25T12:00:00Z" }] } as Order;
+    const done = {
+      ...placed,
+      status: "CANCELLED",
+      can_cancel: false,
+      history: [...placed.history, { status: "CANCELLED", changed_at: "2026-12-25T12:01:00Z" }],
+    } as Order;
+    let items: ChatItem[] = [{ kind: "order", id: "o1", order: placed }];
+    items = applyEvent(items, { event: "tool_call", data: { id: "c9", name: "cancel_order", input: { order_id: placed.id } } });
+    items = applyEvent(items, { event: "tool_result", data: { id: "c9", name: "cancel_order", ok: true, result: done } });
+    expect(items[0]).toMatchObject({ kind: "order", order: { status: "CANCELLED", can_cancel: false } });
+  });
+});
+
+describe("search label with hidden dishes (bug 5)", () => {
+  const search = (result: Record<string, unknown>): ToolItem => ({
+    kind: "tool",
+    id: "s",
+    name: "search_restaurants",
+    input: {},
+    status: "done",
+    result,
+  });
+  const rules = { diet: "veg", allergens: ["peanut"] };
+
+  it("nothing shown: says how many were hidden and why", () => {
+    expect(
+      toolLabel(search({ total_restaurants: 0, total_dishes: 0, rules_applied: rules, hidden_unsafe_dishes: { total: 7, because_of_diet: 0, allergens: ["peanut"] } })),
+    ).toBe("Searched restaurants: 0 shown, 7 hidden for peanut allergy");
+    expect(
+      toolLabel(search({ total_restaurants: 0, total_dishes: 0, rules_applied: rules, hidden_unsafe_dishes: { total: 45, because_of_diet: 45, allergens: [] } })),
+    ).toBe("Searched restaurants: 0 shown, 45 hidden for veg diet");
+    expect(
+      toolLabel(search({ total_restaurants: 0, total_dishes: 0, rules_applied: rules, hidden_unsafe_dishes: { total: 9, because_of_diet: 2, allergens: ["peanut", "tree_nut"] } })),
+    ).toBe("Searched restaurants: 0 shown, 9 hidden for peanut and tree nut allergy and veg diet");
+  });
+
+  it("dishes shown: keeps '12 found' and leaves the hidden count to Details", () => {
+    expect(
+      toolLabel(search({ total_restaurants: 12, total_dishes: 60, rules_applied: rules, hidden_unsafe_dishes: { total: 15, because_of_diet: 0, allergens: ["peanut"] } })),
+    ).toBe("Searched restaurants: 12 found");
+  });
+
+  it("nothing matched and nothing hidden", () => {
+    expect(toolLabel(search({ total_restaurants: 0, total_dishes: 0, hidden_unsafe_dishes: { total: 0 } }))).toBe(
+      "Searched restaurants: nothing matched",
+    );
+  });
+});
+
+describe("groupItems", () => {
+  const tool = (id: string): ToolItem => ({ kind: "tool", id, name: "view_cart", input: {}, status: "done" });
+
+  it("puts tool steps that follow each other into one block", () => {
+    const items: ChatItem[] = [
+      { kind: "user", id: "u", text: "hi" },
+      tool("a"),
+      tool("b"),
+      { kind: "preview", id: "p", preview },
+      tool("c"),
+      { kind: "assistant", id: "t", text: "ok" },
+    ];
+    const shown = groupItems(items);
+    expect(shown.map((item) => item.kind)).toEqual(["user", "steps", "preview", "steps", "assistant"]);
+    expect(shown[1]).toMatchObject({ kind: "steps", tools: [{ id: "a" }, { id: "b" }] });
+    expect(shown[3]).toMatchObject({ kind: "steps", tools: [{ id: "c" }] });
+  });
+});
+
+describe("cartRuleHint", () => {
+  const profile = { email: "a@b.c", address: null, city: "Bengaluru", diet: "veg" as const, allergens: ["peanut"], default_budget: 500 };
+
+  it("says what can be added", () => {
+    expect(cartRuleHint(profile, { diet: null, avoid_allergens: [] })).toBe("Only veg dishes without peanut can be added.");
+    expect(cartRuleHint({ ...profile, diet: "nonveg", allergens: [] }, { diet: null, avoid_allergens: ["tree_nut"] })).toBe(
+      "Only dishes without tree nut can be added.",
+    );
+    expect(cartRuleHint({ ...profile, diet: "nonveg", allergens: [] }, { diet: null, avoid_allergens: [] })).toBeNull();
   });
 });

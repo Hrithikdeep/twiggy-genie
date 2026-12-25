@@ -17,7 +17,8 @@ export type CheckedDish = {
   allergens: string[];
 };
 
-export type BlockReason = { code: "DIET_BLOCKED" | "ALLERGEN_BLOCKED"; message: string };
+// allergen: which of the user's allergens it was (only on ALLERGEN_BLOCKED).
+export type BlockReason = { code: "DIET_BLOCKED" | "ALLERGEN_BLOCKED"; message: string; allergen?: string };
 
 const VEG_TYPE_LABEL: Record<string, string> = { veg: "vegetarian", egg: "an egg dish", nonveg: "non-vegetarian" };
 
@@ -30,6 +31,7 @@ export function checkDish(dish: CheckedDish, rules: SafetyRules): { allowed: boo
     reasons.push({
       code: "ALLERGEN_BLOCKED",
       message: `${name} may contain ${allergen}, which is in your allergies.`,
+      allergen,
     });
   }
 

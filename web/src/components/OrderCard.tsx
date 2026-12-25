@@ -1,54 +1,105 @@
-// An order with its status and history. Checks the server every 5 seconds
-// until the order is delivered or cancelled. Cancel shows only while allowed.
-import { useEffect, useState } from "react";
-import { api, friendlyMessage, type Order } from "../api.js";
-import { statusWord } from "../lib/chat-items.js";
+// An order with a progress line. Fetches a fresh copy as soon as it shows (the
+// copy it got may be old), then every 5 seconds until delivered or cancelled.
+import { useEffect, useRef, useState } from "react";
+import { api, ApiError, friendlyMessage, type Order } from "../api.js";
+import { isFinal, newerOrder, orderProgress, orderTimeFact, statusWord } from "../lib/order-status.js";
 
-const FINAL = ["DELIVERED", "CANCELLED"];
 const POLL_MS = 5_000;
 
 function time(iso: string): string {
   return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
-export function OrderCard({ order: first }: { order: Order }) {
-  const [order, setOrder] = useState(first);
+type Props = {
+  order: Order;
+  onChange?: (order: Order) => void; // the Orders page updates its list row
+};
+
+export function OrderCard({ order: given, onChange }: Props) {
+  const [order, setOrderState] = useState(given);
   const [error, setError] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false); // "Cancel this order?" is showing
   const [cancelling, setCancelling] = useState(false);
-  const isFinal = FINAL.includes(order.status);
-  const delivered = order.status === "DELIVERED";
+  const sending = useRef(false); // blocks a second cancel even before React re-renders
+  const final = isFinal(order.status);
+
+  // Every new copy goes through "newer wins", so an old copy can never bring back
+  // the Cancel button for an order that is already cancelled.
+  function setOrder(fresh: Order) {
+    setOrderState((current) => newerOrder(current, fresh));
+  }
+
+  // A newer copy from the chat (Genie cancelled or tracked it).
+  useEffect(() => setOrder(given), [given]);
+
+  // Tell the page (the Orders list row) when the status changes.
+  useEffect(() => onChange?.(order), [order, onChange]);
 
   useEffect(() => {
-    if (isFinal) return;
-    const timer = setInterval(async () => {
+    if (final) return;
+    let stopped = false;
+    async function refresh() {
       try {
-        setOrder(await api.order(order.id));
-        setError(null);
+        const fresh = await api.order(order.id);
+        if (!stopped) {
+          setOrder(fresh);
+          setError(null);
+        }
       } catch (problem) {
-        setError(friendlyMessage(problem)); // keep trying
+        if (!stopped) setError(friendlyMessage(problem)); // keep trying
       }
-    }, POLL_MS);
-    return () => clearInterval(timer);
-  }, [order.id, isFinal]);
+    }
+    void refresh(); // right away: the copy we were given may be old
+    const timer = setInterval(refresh, POLL_MS);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [order.id, final]);
 
   async function cancel() {
+    if (sending.current) return;
+    sending.current = true;
     setCancelling(true);
     try {
       setOrder(await api.cancelOrder(order.id));
       setError(null);
     } catch (problem) {
       setError(friendlyMessage(problem));
+      // Already cancelled or too late: show what the order really is now.
+      if (problem instanceof ApiError && problem.code === "CANNOT_CANCEL") {
+        setOrder(await api.order(order.id).catch(() => order));
+      }
     } finally {
+      sending.current = false;
       setCancelling(false);
+      setAsking(false);
     }
   }
+
+  const fact = orderTimeFact(order);
+  const steps = orderProgress(order);
 
   return (
     <section className="card order-card" aria-label={`Order from ${order.restaurant.name}`}>
       <div className="card-head">
-        <h3>{order.restaurant.name}</h3>
+        <div>
+          <p className="card-kicker">Order</p>
+          <h3>{order.restaurant.name}</h3>
+        </div>
         <span className={`status-pill status-${order.status.toLowerCase()}`}>{statusWord(order.status)}</span>
       </div>
+
+      <ol className={`progress progress-${steps.length}`} aria-label="Order progress">
+        {steps.map((step) => (
+          <li key={step.status} className={`progress-step progress-${step.state}`}>
+            <span className="progress-dot" aria-hidden="true" />
+            <span className="progress-label">{step.label}</span>
+            <span className="progress-time">{step.time ? time(step.time) : <span className="visually-hidden">not yet</span>}</span>
+          </li>
+        ))}
+      </ol>
+
       <ul className="line-items">
         {order.items.map((item) => (
           <li key={item.dish_id}>
@@ -65,27 +116,35 @@ export function OrderCard({ order: first }: { order: Order }) {
           <dd className="price">Rs {order.total}</dd>
         </div>
         <div>
-          <dt>{delivered ? "Delivered at" : "Expected by"}</dt>
-          <dd>{time(delivered ? (order.history.at(-1)?.changed_at ?? order.estimated_delivery_at) : order.estimated_delivery_at)}</dd>
+          <dt>{fact.label}</dt>
+          <dd>{time(fact.time)}</dd>
         </div>
       </dl>
-      <ol className="history" aria-label="Status history">
-        {order.history.map((step) => (
-          <li key={`${step.status}-${step.changed_at}`}>
-            <span>{statusWord(step.status)}</span>
-            <span className="muted">{time(step.changed_at)}</span>
-          </li>
-        ))}
-      </ol>
-      {error && <p className="error-text" role="alert">{error}</p>}
-      {order.can_cancel && (
+
+      {error && (
+        <p className="error-text" role="alert">
+          {error}
+        </p>
+      )}
+      {order.can_cancel && !final && (
         <div className="button-row">
-          <button type="button" className="button button-danger" onClick={cancel} disabled={cancelling}>
-            {cancelling ? "Cancelling..." : "Cancel order"}
-          </button>
+          {asking ? (
+            <>
+              <span className="confirm-question">Cancel this order?</span>
+              <button type="button" className="button button-danger" onClick={cancel} disabled={cancelling}>
+                {cancelling ? "Cancelling..." : "Yes, cancel"}
+              </button>
+              <button type="button" className="button button-secondary" onClick={() => setAsking(false)} disabled={cancelling}>
+                Keep order
+              </button>
+            </>
+          ) : (
+            <button type="button" className="button button-secondary" onClick={() => setAsking(true)}>
+              Cancel order
+            </button>
+          )}
         </div>
       )}
-      {!isFinal && <p className="muted card-note">Updates every 5 seconds.</p>}
     </section>
   );
 }

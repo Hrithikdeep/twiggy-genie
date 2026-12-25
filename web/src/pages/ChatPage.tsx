@@ -6,7 +6,7 @@ import { CartPanel } from "../components/CartPanel.js";
 import { ChatThread } from "../components/ChatThread.js";
 import { Composer } from "../components/Composer.js";
 import { Loading } from "../components/States.js";
-import { rulesInForce } from "../lib/rules.js";
+import { cartRuleHint, rulesInForce } from "../lib/rules.js";
 import { useChat } from "../lib/use-chat.js";
 
 export function ChatPage({ profile }: { profile: Profile }) {
@@ -32,6 +32,7 @@ export function ChatPage({ profile }: { profile: Profile }) {
       busy={chat.streaming}
       onChange={chat.setCart}
       onReload={chat.loadCart}
+      ruleHint={cartRuleHint(profile, chat.chatRules)}
     />
   );
 
@@ -39,10 +40,21 @@ export function ChatPage({ profile }: { profile: Profile }) {
     <div className="chat-layout">
       <main className="chat-main" id="main" tabIndex={-1}>
         <div className="chat-toolbar">
-          <a className="rules-strip" href="#/profile" title="Rules in force. Change them in your profile.">
-            <span className="visually-hidden">Rules in force: </span>
-            {rules.join(" | ")}
-          </a>
+          <div className="rules">
+            <span className="rules-label" id="rules-label">
+              Rules in force
+            </span>
+            <ul className="chips" aria-labelledby="rules-label">
+              {rules.map((rule) => (
+                <li key={rule} className="chip">
+                  {rule}
+                </li>
+              ))}
+            </ul>
+            <a className="rules-edit" href="#/profile">
+              Edit<span className="visually-hidden"> your rules in the profile</span>
+            </a>
+          </div>
           <button type="button" className="button button-secondary button-small" onClick={chat.newChat} disabled={chat.streaming}>
             New chat
           </button>

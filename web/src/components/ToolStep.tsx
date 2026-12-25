@@ -1,12 +1,25 @@
-// One tool step in plain words ("Searched restaurants: 5 found") with its state.
-// Details open on click, as readable lists. Raw data only behind a second click.
+// Tool steps in plain words ("Searched restaurants: 5 found") with their state.
+// One reply's steps sit together in one quiet block. Details open on click, as
+// readable lists. Raw data only behind a second click.
 import { useState } from "react";
 import { type ToolItem, toolLabel } from "../lib/chat-items.js";
 import { DishMeta } from "./DishMeta.js";
 
 const STATE_WORDS = { running: "Running", done: "Done", blocked: "Blocked" };
 
-export function ToolStep({ item }: { item: ToolItem }) {
+export function ToolSteps({ tools }: { tools: ToolItem[] }) {
+  return (
+    <ul className="tool-group" aria-label="What Genie did">
+      {tools.map((tool) => (
+        <li key={tool.id}>
+          <ToolStep item={tool} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ToolStep({ item }: { item: ToolItem }) {
   const [open, setOpen] = useState(false);
   const detailsId = `tool-details-${item.id}`;
 
@@ -23,6 +36,7 @@ export function ToolStep({ item }: { item: ToolItem }) {
         <span className="tool-dot" aria-hidden="true" />
         <span className="tool-label">{toolLabel(item)}</span>
         <span className="tool-state">{STATE_WORDS[item.status]}</span>
+        {item.status !== "running" && <span className="tool-chevron" aria-hidden="true" />}
       </button>
       {open && (
         <div className="tool-details" id={detailsId}>
@@ -59,23 +73,27 @@ function ToolDetails({ item }: { item: ToolItem }) {
   let body = null;
   if (item.name === "search_restaurants") {
     const restaurants = (result.restaurants ?? []) as Restaurant[];
+    const hiddenNote = typeof result.hidden_message === "string" ? <p className="muted">{result.hidden_message}</p> : null;
     body = restaurants.length === 0 ? (
-      <p>No matching dishes.</p>
+      hiddenNote ?? <p>No matching dishes.</p>
     ) : (
-      <ul className="detail-list">
-        {restaurants.slice(0, 5).map((restaurant) => (
-          <li key={restaurant.id}>
-            <strong>{restaurant.name}</strong> <span className="muted">{restaurant.cuisine}, rating {restaurant.rating}</span>
-            <ul>
-              {restaurant.dishes.slice(0, 3).map((dish) => (
-                <li key={dish.id}>
-                  {dish.name} <DishMeta vegType={dish.veg_type} spice={dish.spice_level} eta={dish.eta_minutes} price={dish.price} />
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
-      </ul>
+      <>
+        <ul className="detail-list">
+          {restaurants.slice(0, 5).map((restaurant) => (
+            <li key={restaurant.id}>
+              <strong>{restaurant.name}</strong> <span className="muted">{restaurant.cuisine}, rating {restaurant.rating}</span>
+              <ul>
+                {restaurant.dishes.slice(0, 3).map((dish) => (
+                  <li key={dish.id}>
+                    {dish.name} <DishMeta vegType={dish.veg_type} spice={dish.spice_level} eta={dish.eta_minutes} price={dish.price} />
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+        {hiddenNote}
+      </>
     );
   } else if (item.name === "get_menu") {
     const dishes = (result.dishes ?? []) as Dish[];

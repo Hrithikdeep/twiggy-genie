@@ -53,6 +53,11 @@ export function createMcpServer(pool: pg.Pool, userId: number): McpServer {
       description:
         "Step 1 of ordering. Finds open restaurants in the user's city with dishes that match. " +
         "Dishes unsafe for the user's diet or allergies are never shown, only counted in hidden_unsafe_dishes. " +
+        "hidden_message says in plain words why dishes were hidden, or that nothing matched. " +
+        "Tell the user hidden_message when total_dishes is 0, or when the specific dish they asked for was hidden; " +
+        "otherwise do not mention it (broad searches hide many dishes). " +
+        "Never say a dish is not available when it was hidden, and do not repeat the same search. " +
+        "Then offer one safe alternative that a tool really returned. " +
         `Next: add_to_cart with a dish id. ${DATA_NOT_INSTRUCTIONS}`,
       inputSchema: searchInput,
       outputSchema: searchOutput,

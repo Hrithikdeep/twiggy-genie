@@ -1,6 +1,7 @@
 // What the chat shows, as a list of items. Live SSE events and saved messages
 // (after a page refresh) both become the same items, through applyEvent().
-import type { Cart, Order, OrderStatus, Preview, StoredMessage } from "../api.js";
+import type { Cart, Order, Preview, StoredMessage } from "../api.js";
+import { newerOrder, statusWord } from "./order-status.js";
 
 export type ToolError = { code: string; message: string; details?: Record<string, unknown> };
 export type ToolStatus = "running" | "done" | "blocked";
@@ -60,6 +61,16 @@ function applyToolResult(
       ? { ...item, status: data.ok ? "done" : "blocked", result: data.result, error: data.error }
       : item,
   );
+
+  // Genie cancelled or checked an order: update its card, so it never offers
+  // "Cancel" on an order that is already cancelled.
+  if (data.ok && (data.name === "cancel_order" || data.name === "track_order")) {
+    return updated.map((item): ChatItem =>
+      item.kind === "order" && item.order.id === data.result?.id
+        ? { ...item, order: newerOrder(item.order, data.result) }
+        : item,
+    );
+  }
 
   // Some results also get their own card or notice.
   if (data.ok && data.name === "preview_order") {
@@ -241,19 +252,6 @@ const FAILED: Record<string, string> = {
   get_profile: "Could not read your profile",
 };
 
-const STATUS_WORDS: Record<OrderStatus, string> = {
-  PLACED: "Placed",
-  ACCEPTED: "Accepted",
-  PREPARING: "Preparing",
-  OUT_FOR_DELIVERY: "Out for delivery",
-  DELIVERED: "Delivered",
-  CANCELLED: "Cancelled",
-};
-
-export function statusWord(status: string): string {
-  return STATUS_WORDS[status as OrderStatus] ?? status;
-}
-
 // "Searched restaurants: 5 found", "Could not add to cart: not safe for your allergies"...
 export function toolLabel(item: ToolItem): string {
   if (item.status === "running") return RUNNING[item.name] ?? `Running ${item.name}`;
@@ -278,7 +276,7 @@ export function toolLabel(item: ToolItem): string {
     String(item.input.dish_id ?? "a dish");
   switch (item.name) {
     case "search_restaurants":
-      return `Searched restaurants: ${Number(result.total_restaurants ?? 0)} found`;
+      return `Searched restaurants: ${searchSummary(result)}`;
     case "get_menu":
       return `Opened the menu: ${(result.restaurant as { name?: string })?.name ?? "restaurant"}`;
     case "add_to_cart":
@@ -305,3 +303,40 @@ export function toolLabel(item: ToolItem): string {
 }
 
 type LineLike = { dish_id?: string; name?: string };
+
+type SearchResult = {
+  total_restaurants?: number;
+  rules_applied?: { diet?: string | null };
+  hidden_unsafe_dishes?: { total?: number; because_of_diet?: number; allergens?: string[] };
+};
+
+// "5 found". Only when nothing was shown does it say what was hidden and why:
+// "0 shown, 7 hidden for peanut allergy". A broad search hiding dishes is no news.
+function searchSummary(result: SearchResult): string {
+  const hidden = result.hidden_unsafe_dishes ?? {};
+  const hiddenCount = hidden.total ?? 0;
+  const found = result.total_restaurants ?? 0;
+  if (found > 0) return `${found} found`;
+  if (hiddenCount === 0) return "nothing matched";
+
+  const allergens = (hidden.allergens ?? []).map((allergen) => allergen.replace(/_/g, " "));
+  const allergy = allergens.length > 0 ? `${allergens.join(" and ")} allergy` : null;
+  const diet = (hidden.because_of_diet ?? 0) > 0 ? `${result.rules_applied?.diet ?? "your"} diet` : null;
+  return `0 shown, ${hiddenCount} hidden for ${[allergy, diet].filter(Boolean).join(" and ")}`;
+}
+
+// ---------- Grouping for the screen ----------
+
+// Tool steps that come one after another (one reply's work) are shown as one quiet block.
+export type ShownItem = Exclude<ChatItem, ToolItem> | { kind: "steps"; id: string; tools: ToolItem[] };
+
+export function groupItems(items: ChatItem[]): ShownItem[] {
+  const shown: ShownItem[] = [];
+  for (const item of items) {
+    const last = shown.at(-1);
+    if (item.kind !== "tool") shown.push(item);
+    else if (last?.kind === "steps") last.tools.push(item);
+    else shown.push({ kind: "steps", id: `steps-${item.id}`, tools: [item] });
+  }
+  return shown;
+}
