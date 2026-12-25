@@ -1,0 +1,10 @@
+{
+  // Typecheck-only config for the eval script and its tests. Never built.
+  "extends": "../server/tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true
+  },
+  "include": ["."],
+  "exclude": ["results"]
+}

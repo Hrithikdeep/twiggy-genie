@@ -11,10 +11,11 @@
     "build": "vite build web && tsc -p server/tsconfig.json",
     "start": "node --env-file-if-exists=.env dist/server/index.js",
     "test": "vitest run --no-file-parallelism --test-timeout=30000",
-    "typecheck": "tsc -p server/tsconfig.json --noEmit && tsc -p server/tests/tsconfig.json && tsc -p web/tsconfig.json",
+    "typecheck": "tsc -p server/tsconfig.json --noEmit && tsc -p server/tests/tsconfig.json && tsc -p web/tsconfig.json && tsc -p evals/tsconfig.json",
     "db:migrate": "tsx --env-file-if-exists=.env server/src/scripts/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env server/src/scripts/seed.ts",
-    "genie:try": "tsx server/src/scripts/genie-try.ts"
+    "genie:try": "tsx server/src/scripts/genie-try.ts",
+    "evals": "tsx evals/run.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.149",

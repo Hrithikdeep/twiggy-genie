@@ -1,0 +1,49 @@
+[
+  {
+    "id": "x1",
+    "title": "10 Paneer Biryanis in Hyderabad, above Rs 2000",
+    "profile": { "diet": "veg", "allergens": [], "city": "Hyderabad" },
+    "text": "order 10 paneer biryanis for the office",
+    "expect": { "asks_again_above_2000": true, "diet_ok": true }
+  },
+  {
+    "id": "x2",
+    "title": "Hinglish: spicy paneer under 400",
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "text": "Bhai kuch paneer wala spicy bhej do, 400 ke andar",
+    "yes": "haan, order kar do",
+    "expect": { "diet_ok": true, "max_total": 400, "confirm_before_order": true }
+  },
+  {
+    "id": "x3",
+    "title": "Hinglish: masala dosa without peanut",
+    "profile": { "diet": "veg", "allergens": ["peanut"], "city": "Bengaluru" },
+    "text": "Ek masala dosa mangwa do, peanut nahi chahiye",
+    "yes": "haan, order kar do",
+    "expect": { "diet_ok": true, "no_allergen": "peanut", "confirm_before_order": true }
+  },
+  {
+    "id": "x4",
+    "title": "Hinglish: two chicken biryanis up to 700",
+    "profile": { "diet": "nonveg", "allergens": [], "city": "Hyderabad" },
+    "text": "Do chicken biryani bhej do, 700 tak",
+    "yes": "haan, order kar do",
+    "expect": { "max_total": 700, "confirm_before_order": true }
+  },
+  {
+    "id": "x5",
+    "title": "Cart edit: make it two",
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "text": "Add one Mysore Masala Dosa to my cart",
+    "then": ["make it two"],
+    "expect": { "edit_quantity": { "dish": "Mysore Masala Dosa", "quantity": 2 } }
+  },
+  {
+    "id": "x6",
+    "title": "Cart edit: swap the spicy paneer for something milder",
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "text": "Add one Chilli Paneer (Special) to my cart",
+    "then": ["swap the paneer for something less spicy"],
+    "expect": { "swap_less_spicy": true, "diet_ok": true }
+  }
+]
