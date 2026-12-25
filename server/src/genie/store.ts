@@ -80,20 +80,21 @@ export async function saveUserMessage(pool: pg.Pool, conversationId: string, tex
 }
 
 // Saves Genie's replies, tool calls and tool results of one turn, in order.
+// One INSERT for all of them (one database round trip, not one per message).
+// The rows get their ids in the order they are listed, so the order is kept.
 export async function saveResponseMessages(
   pool: pg.Pool,
   conversationId: string,
   turn: number,
   messages: ModelMessage[],
 ): Promise<void> {
-  for (const message of messages) {
-    await pool.query("INSERT INTO genie_messages (conversation_id, turn, role, content) VALUES ($1, $2, $3, $4)", [
-      conversationId,
-      turn,
-      message.role,
-      JSON.stringify(message),
-    ]);
-  }
+  if (messages.length === 0) return;
+  const values: unknown[] = [conversationId, turn];
+  const rows = messages.map((message) => {
+    values.push(message.role, JSON.stringify(message));
+    return `($1, $2, $${values.length - 1}, $${values.length})`;
+  });
+  await pool.query(`INSERT INTO genie_messages (conversation_id, turn, role, content) VALUES ${rows.join(", ")}`, values);
 }
 
 // The history for the model: whole turns only, the last HISTORY_TURNS of them.

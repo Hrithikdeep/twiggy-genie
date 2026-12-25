@@ -1,0 +1,43 @@
+{
+  "label": "after",
+  "mode": "mock model, median of 3 run(s)",
+  "measured_at": "2026-12-25T16:57:14.431Z",
+  "rows": [
+    {
+      "message": "order a masala dosa under 400",
+      "total_ms": 3437,
+      "steps": 4,
+      "db_queries": 47,
+      "mcp_requests": 7,
+      "gemini": 6.948499999998603,
+      "mcp_connect": 171.88666600000033,
+      "profile_cart": 542.6752919999999,
+      "tools": 2438.743624999999,
+      "db": 4033.535123999998
+    },
+    {
+      "message": "yes",
+      "total_ms": 2717,
+      "steps": 2,
+      "db_queries": 39,
+      "mcp_requests": 6,
+      "gemini": 2.718998999996984,
+      "mcp_connect": 170.1714580000007,
+      "profile_cart": 918.7738329999993,
+      "tools": 1359.739458,
+      "db": 2941.834913999992
+    },
+    {
+      "message": "egg fried rice please",
+      "total_ms": 2582,
+      "steps": 2,
+      "db_queries": 20,
+      "mcp_requests": 5,
+      "gemini": 3.119749999998021,
+      "mcp_connect": 166.4160410000004,
+      "profile_cart": 542.7533330000006,
+      "tools": 1276.9851249999992,
+      "db": 2641.7403309999863
+    }
+  ]
+}

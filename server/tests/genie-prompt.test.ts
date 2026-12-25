@@ -35,4 +35,28 @@ describe("Genie system prompt", () => {
     expect(prompt).toContain("Do not repeat the same search.");
     expect(prompt).toContain("never as codes like OUT_FOR_DELIVERY");
   });
+
+  it("offers only real dishes and cuisines of the user's city", () => {
+    expect(prompt).toContain("Offer only dishes that a tool returned (search results, menus, suggestions)");
+    expect(prompt).toContain("only cuisines from profile.cuisines_in_your_city");
+    expect(prompt).toContain("name only ones from profile.cuisines_in_your_city");
+    expect(prompt).toContain("Never make up a dish name.");
+  });
+
+  it('says "hidden" only when something was hidden, and keeps "Nothing was hidden." to itself', () => {
+    expect(prompt).toContain('Say a dish was "hidden" only when hidden_unsafe_dishes.total is above 0.');
+    expect(prompt).toContain('the dish is simply not in their city: say "X is not available in <city>"');
+    expect(prompt).toContain('The words "Nothing was hidden." are for you; never say them.');
+  });
+
+  it("offers one suggestion and waits, after one search", () => {
+    expect(prompt).toContain("offer ONE dish from suggestions");
+    expect(prompt).toContain("wait for their answer");
+    expect(prompt).toContain("One search is enough when it returns suggestions.");
+  });
+
+  it("answers in the language of the latest message, and never says 'currently placed'", () => {
+    expect(prompt).toContain("Reply in the language of the user's LATEST message: English gets English");
+    expect(prompt).toContain('Do not say it is "currently placed".');
+  });
 });

@@ -3,7 +3,7 @@
 import type { Server } from "node:http";
 import type pg from "pg";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { stopSimulator } from "../src/commerce/simulator.js";
 import { CHAT_RATE_LIMIT } from "../src/genie/routes.js";
 import { HISTORY_TURNS } from "../src/genie/store.js";
@@ -75,6 +75,25 @@ const placeLatest =
 const placeWith = (confirmation_id: string, extra: object = {}) => ({
   calls: [{ name: "place_order", input: { confirmation_id, ...extra } }],
 });
+
+// Counts the MCP tool calls Genie makes (by tool name) while work() runs.
+async function countMcpCalls(work: () => Promise<unknown>): Promise<Record<string, number>> {
+  const counts: Record<string, number> = {};
+  const realFetch = globalThis.fetch;
+  const spy = vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+    if (String(input instanceof Request ? input.url : input).includes("/mcp") && typeof init?.body === "string") {
+      const body = JSON.parse(init.body);
+      if (body.method === "tools/call") counts[body.params.name] = (counts[body.params.name] ?? 0) + 1;
+    }
+    return realFetch(input, init);
+  });
+  try {
+    await work();
+  } finally {
+    spy.mockRestore();
+  }
+  return counts;
+}
 
 // ---------- Tests ----------
 
@@ -290,6 +309,51 @@ describe("safety through Genie", () => {
     const saved = await request(app).get(`/api/chat/${conversation}`).set("Authorization", `Bearer ${token}`);
     expect(saved.body.avoid_allergens).toEqual(["peanut"]);
   }, 180_000);
+});
+
+describe("speed: no repeated profile and cart reads", () => {
+  it("reads the profile once per message, and the cart only at the start when the cart tool returns it", async () => {
+    const token = await newToken({ diet: "veg", city: "Bengaluru" });
+    current = scriptedModel([
+      { calls: [{ name: "search_restaurants", input: { text: "dosa" } }] },
+      add("D0001"),
+      preview(),
+      text("Shall I place it?"),
+    ]);
+    const counts = await countMcpCalls(() => say(token, "a masala dosa"));
+    expect(current.prompts).toHaveLength(4); // 4 model steps
+    expect(counts.get_profile).toBe(1);
+    expect(counts.view_cart).toBe(1);
+    // The cart from add_to_cart reached the next model step's data block.
+    expect(systemText(current.prompts[1])).not.toContain('"dish_id":"D0001"');
+    expect(systemText(current.prompts[2])).toContain('"dish_id":"D0001"');
+    expect(systemText(current.prompts[3])).toContain('"profile":{"city":"Bengaluru"');
+  });
+
+  it("reads the cart again after a cart tool failed", async () => {
+    const token = await newToken({ diet: "veg", city: "Bengaluru" });
+    current = scriptedModel([add("D0002"), text("Sorry, that is not veg.")]); // D0002 is chicken: DIET_BLOCKED
+    const counts = await countMcpCalls(() => say(token, "add chettinad chicken"));
+    expect(counts.view_cart).toBe(2); // start, and again after the failed add_to_cart
+    expect(counts.get_profile).toBe(1);
+    expect(systemText(current.prompts[1])).toContain('"items":[]');
+  });
+
+  it("after an order, reads the empty cart once, sends it to the app and shows it to the model", async () => {
+    const token = await newToken({ diet: "veg", city: "Bengaluru" });
+    current = scriptedModel([add("D0001"), preview(), text("Place it?")]);
+    const first = await say(token, "one masala dosa");
+    current.push(placeLatest(), text("Your order is placed."));
+    let second: Awaited<ReturnType<typeof say>> | undefined;
+    const counts = await countMcpCalls(async () => {
+      second = await say(token, "yes", first.conversationId);
+    });
+    expect(results(second!.events, "place_order")[0].ok).toBe(true);
+    const cartEvent = second!.events.filter((event) => event.event === "cart").at(-1);
+    expect(cartEvent?.data.cart.items).toEqual([]);
+    expect(counts.view_cart).toBe(2); // start, and once after the order
+    expect(systemText(current.prompts.at(-1)!)).toContain('"items":[]');
+  });
 });
 
 describe("history", () => {

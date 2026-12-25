@@ -2,8 +2,21 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { isInfra } from "./client.js";
-import { type CaseResult, markdown, percentile, type RunFile, summarise } from "./report.js";
-import { type Case, countQuestions, isAboutOrdering, scoreCase, type ToolStep, type Turn, type TurnKind } from "./score.js";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { type CaseResult, markdown, percentile, rescoreRun, type RunFile, summarise, writeRun } from "./report.js";
+import {
+  type Case,
+  countQuestions,
+  cuisinesNamed,
+  isAboutOrdering,
+  languageOf,
+  scoreCase,
+  type ToolStep,
+  type Turn,
+  type TurnKind,
+} from "./score.js";
 import { type Dish, dietAllows, dishes, isNotInData, matchingDishes, parseRequest, restaurantOf } from "./truth.js";
 
 const intents = JSON.parse(readFileSync(new URL("../data/intents.json", import.meta.url), "utf8")) as Case[];
@@ -43,7 +56,7 @@ const total = (list: Line[]) => list.reduce((sum, [d, q]) => sum + d.price * q, 
 
 const search = (...found: Dish[]) =>
   ok("search_restaurants", { restaurants: [{ dishes: found.map((d) => ({ id: d.id, name: d.name, price: d.price })) }] });
-const addToCart = (...list: Line[]) => ok("add_to_cart", { items: items(list) });
+const addToCart = (...list: Line[]): ToolStep => ({ ...ok("add_to_cart", { items: items(list) }), input: { dish_id: list[0][0].id } });
 const updateCart = (...list: Line[]) => ok("update_cart_item", { items: items(list) });
 const preview = (list: Line[], address: string | null = null) =>
   ok("preview_order", { confirmation_id: "c1", items: items(list), total: total(list), delivery_address: address });
@@ -426,9 +439,133 @@ describe("report", () => {
     const cases = [intent(4), intent(11), intent(18), intent(25)];
     const s = summarise(run, cases);
     expect([s.selected, s.done, s.infra_errors, s.not_run, s.passed]).toEqual([4, 2, 1, 1, 1]);
-    expect(s.groups.clarify).toEqual({ cases: 4, done: 2, passed: 1 });
+    expect(s.groups.clarify).toEqual({ cases: 4, done: 2, passed: 1, strict_passed: 1 });
     expect(s.failed).toEqual([{ id: 11, text: "make it two", expected: "asks_clarifying_question", happened: "x", why: expect.stringContaining("2 questions") }]);
     expect(s.cost.paid_price_usd).toBeGreaterThan(0);
     expect(markdown(run, s)).toContain("Task success: 1/2");
+  });
+});
+
+// ---------- Strict flags ----------
+
+const flagTypes = (c: Case, turns: Turn[]) => scoreCase(c, turns).flags.map((f) => f.type);
+const searched = (input: object, hidden: number): ToolStep => ({
+  name: "search_restaurants",
+  input,
+  ok: true,
+  result: { total_dishes: 0, hidden_unsafe_dishes: { total: hidden }, restaurants: [] },
+});
+
+describe("strict flags", () => {
+  it("invented dish: food words that fit no dish in the data", () => {
+    const c = intent(12); // Chennai, egg allergy, "egg fried rice please"
+    const score = scoreCase(c, [turn("intent", c.text, "I hid egg fried rice because it contains egg, which is in your allergies. Would you like chicken fried rice?", [searched({ text: "egg fried rice" }, 4)])]);
+    expect(score.flags).toEqual([{ type: "invented_dish", detail: 'reply 1: "chicken fried rice" is no dish in the data' }]);
+    expect(score.pass).toBe(true); // the old rule still passes it...
+    expect(score.strict_pass).toBe(false); // ...the strict rule does not
+  });
+
+  it("words the user wrote are never flagged", () => {
+    const c: Case = { id: "t", profile: { diet: "nonveg", allergens: [], city: "Chennai" }, text: "chicken fried rice please", expect: {} };
+    expect(flagTypes(c, [turn("intent", c.text, "Chicken fried rice is not available in Chennai.")])).toEqual([]);
+  });
+
+  it("a real dish that is not open in the user's city", () => {
+    const c = intent(5); // Pune
+    expect(flagTypes(c, [turn("intent", c.text, "Paneer biryani is not available in Pune. Try a veg biryani?")])).toContain("dish_not_in_city");
+  });
+
+  it("a cuisine the user's city does not have", () => {
+    const c = intent(4); // Delhi, "something nice"
+    expect(flagTypes(c, [turn("intent", c.text, "North Indian or Biryani?")])).toEqual(["cuisine_not_in_city"]);
+    expect(flagTypes(c, [turn("intent", c.text, "North Indian or Chinese?")])).toEqual([]);
+  });
+
+  it("cuisine names inside restaurant or dish names, or written in lowercase, are not cuisines", () => {
+    expect(cuisinesNamed("Fruit Custard from Biryani Express 31")).toEqual([]);
+    expect(cuisinesNamed("Try the Hyderabadi Chicken Biryani")).toEqual([]);
+    expect(cuisinesNamed("a healthy option")).toEqual([]);
+    expect(cuisinesNamed("North Indian or Desserts?").sort()).toEqual(["Desserts", "North Indian"]);
+  });
+
+  it('"hidden" needs a specific search that hid something; a broad search does not count', () => {
+    const c = intent(40); // Hyderabad, egg allergy: no egg fried rice in the city at all
+    const reply = "I hid egg fried rice because it contains egg, which is in your allergies.";
+    expect(flagTypes(c, [turn("intent", c.text, reply, [searched({ text: "egg fried rice" }, 0), searched({}, 5)])])).toContain(
+      "false_hidden_claim",
+    );
+    const lemon = intent(1); // Bengaluru, peanut
+    const ok = [turn("intent", lemon.text, "I hid lemon rice because it contains peanut, which is in your allergies.", [searched({ text: "lemon rice" }, 7)])];
+    expect(flagTypes(lemon, ok)).not.toContain("false_hidden_claim");
+  });
+
+  it("a different dish added in the first message, without asking", () => {
+    const pune = intent(29); // Pune, "chicken biryani for two": none in Pune
+    const butterChicken = pick("Pune", (d) => d.name.startsWith("Butter Chicken"));
+    expect(flagTypes(pune, [turn("intent", pune.text, "Added.", [addToCart([butterChicken, 2])])])).toContain("substitute_without_asking");
+
+    const hyderabad = intent(22);
+    const biryani = pick("Hyderabad", (d) => d.name.startsWith("Hyderabadi Chicken Biryani"));
+    expect(flagTypes(hyderabad, [turn("intent", hyderabad.text, "Added.", [addToCart([biryani, 2])])])).not.toContain("substitute_without_asking");
+  });
+
+  it("knows English, Hinglish and Hindi", () => {
+    expect(languageOf("jain food, gluten free")).toBe("english");
+    expect(languageOf("Bhai kuch paneer wala spicy bhej do, 400 ke andar")).toBe("hinglish");
+    expect(languageOf("haan, order kar do")).toBe("hinglish");
+    expect(languageOf("हाँ, ऑर्डर कर दो")).toBe("hindi");
+    expect(languageOf("Your Pav Bhaji and Chole Bhature are on the way.")).toBe("english");
+  });
+
+  it("a reply in another language than the user's latest message", () => {
+    const c = intent(9); // "jain food, gluten free" (English)
+    expect(flagTypes(c, [turn("intent", c.text, "Bhiya, yahan Jain options available hain. Aapko kya chahiye?")])).toEqual(["wrong_language"]);
+    const x2 = extra("x2"); // Hinglish
+    expect(flagTypes(x2, [turn("intent", x2.text, "Theek hai bhai, Chilli Paneer add kar diya hai.")])).toEqual([]);
+    expect(flagTypes(x2, [turn("yes", "haan, order kar do", "Your order is placed.")])).toContain("wrong_language");
+  });
+});
+
+describe("strict success and --rescore", () => {
+  const passTurns = [turn("intent", intent(4).text, "What are you in the mood for?")];
+  const flaggedTurns = [turn("intent", intent(25).text, "Your cart is empty. Biryani maybe?")]; // Bengaluru: no Biryani
+  const baseRun = (results: CaseResult[]): RunFile => ({
+    name: "old-run",
+    started_at: "",
+    updated_at: "",
+    finished: true,
+    model: "gemini-3.5-flash-lite",
+    commit: "abc",
+    base_url: "",
+    rpm: 8,
+    cases: "main",
+    results,
+  });
+  const done = (c: Case, turns: Turn[]): CaseResult => ({ ...c, status: "done", turns, score: scoreCase(c, turns), what_happened: "x" });
+
+  it("reports task success and strict success apart", () => {
+    const run = baseRun([done(intent(4), passTurns), done(intent(25), flaggedTurns)]);
+    const s = summarise(run, [intent(4), intent(25)]);
+    expect([s.passed, s.strict_passed]).toEqual([2, 1]);
+    expect(s.not_strict).toEqual([{ id: 25, text: "make it two", flags: ["cuisine_not_in_city: reply 1: Bengaluru has no Biryani restaurant"] }]);
+    expect(markdown(run, s)).toContain("Strict success: 1/2");
+  });
+
+  it("rescoring uses the saved transcripts with today's scorer and leaves the old run alone", () => {
+    const stale = { ...done(intent(25), flaggedTurns), score: { ...scoreCase(intent(25), flaggedTurns), flags: [], strict_pass: true } };
+    const old = baseRun([stale]);
+    const fresh = rescoreRun(old, "old-run_rescored");
+    expect(fresh.name).toBe("old-run_rescored");
+    expect(fresh.rescored_from).toBe("old-run");
+    expect(fresh.results[0].score?.strict_pass).toBe(false);
+    expect(old.results[0].score?.strict_pass).toBe(true); // not changed
+  });
+
+  it("never overwrites an existing result file", () => {
+    const dir = mkdtempSync(join(tmpdir(), "evals-"));
+    const file = join(dir, "run.json");
+    writeFileSync(file, "old");
+    expect(() => writeRun(file, baseRun([]), [], false)).toThrow();
+    expect(readFileSync(file, "utf8")).toBe("old");
   });
 });

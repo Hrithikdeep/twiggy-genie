@@ -9,12 +9,14 @@
 //   --model gemini-3.5-flash-lite      label for the report and the price
 //   --cases extra                      run evals/extra-cases.json instead of the 40
 //   --resume evals/results/<name>.json continue a stopped run
+//   --rescore evals/results/<name>.json score saved transcripts again (no Gemini),
+//                                      into a NEW file; the old one is never changed
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { InfraError, newUser, sendMessage } from "./client.js";
-import { type CaseResult, markdown, type RunFile, summarise } from "./report.js";
+import { type CaseResult, type RunFile, rescoreRun, writeRun } from "./report.js";
 import { type Case, isAboutOrdering, scoreCase, type Turn, type TurnKind, whatHappened } from "./score.js";
 
 const RESULTS_DIR = "evals/results";
@@ -41,11 +43,26 @@ function gitCommit(): string {
   return changes ? `${hash}-dirty` : hash;
 }
 
+// The run's own file: rewritten after every case.
 function save(file: string, run: RunFile): void {
-  run.updated_at = new Date().toISOString();
-  run.summary = summarise(run, selectCases(run));
-  writeFileSync(file, `${JSON.stringify(run, null, 2)}\n`);
-  writeFileSync(file.replace(/\.json$/, ".md"), markdown(run, run.summary));
+  writeRun(file, run, selectCases(run), true);
+}
+
+// "2026-12-25_15-53-50"
+function stamp(): string {
+  return new Date().toISOString().slice(0, 19).replace("T", "_").replace(/:/g, "-");
+}
+
+// --rescore <file>: new scores for old transcripts, in a new file.
+function rescore(file: string): void {
+  const old = JSON.parse(readFileSync(file, "utf8")) as RunFile;
+  const run = rescoreRun(old, `${old.name}_rescored_${gitCommit()}_${stamp()}`);
+  const newFile = `${RESULTS_DIR}/${run.name}.json`;
+  writeRun(newFile, run, selectCases(run), false); // fails rather than overwrite
+  const s = run.summary!;
+  console.log(`Rescored ${old.name} (no Gemini calls).`);
+  console.log(`Task success ${s.passed}/${s.done}, strict success ${s.strict_passed}/${s.done}, violations ${s.violations.total}, strict flags ${s.flags.total}.`);
+  console.log(`Report: ${newFile.replace(/\.json$/, ".md")}`);
 }
 
 // One case: a fresh user, the message(s), and "yes" when Genie shows a preview.
@@ -107,8 +124,11 @@ async function main(): Promise<void> {
       model: { type: "string" },
       cases: { type: "string" },
       resume: { type: "string" },
+      rescore: { type: "string" },
     },
   });
+
+  if (values.rescore) return rescore(values.rescore);
 
   let run: RunFile;
   let file: string;
@@ -123,8 +143,7 @@ async function main(): Promise<void> {
     const set = values.cases === "extra" ? "extra" : "main";
     const model = values.model ?? "gemini-3.5-flash-lite";
     const commit = gitCommit();
-    const stamp = new Date().toISOString().slice(0, 19).replace("T", "_").replace(/:/g, "-");
-    const name = `${stamp}_${model.replace(/[^a-zA-Z0-9.-]/g, "-")}_${commit}${set === "extra" ? "_extra" : ""}`;
+    const name = `${stamp()}_${model.replace(/[^a-zA-Z0-9.-]/g, "-")}_${commit}${set === "extra" ? "_extra" : ""}`;
     run = {
       name,
       started_at: new Date().toISOString(),
@@ -184,7 +203,7 @@ async function main(): Promise<void> {
   run.finished = true;
   save(file, run);
   const s = run.summary!;
-  console.log(`Done. Task success ${s.passed}/${s.done}, violations ${s.violations.total}, infrastructure errors ${s.infra_errors}.`);
+  console.log(`Done. Task success ${s.passed}/${s.done}, strict success ${s.strict_passed}/${s.done}, violations ${s.violations.total}, infrastructure errors ${s.infra_errors}.`);
   console.log(`Report: ${file.replace(/\.json$/, ".md")}`);
   if (s.infra_errors > 0) console.log(`Retry the infrastructure errors with:\n  npm run evals -- --resume ${file}`);
 }

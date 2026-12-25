@@ -73,7 +73,9 @@ function ToolDetails({ item }: { item: ToolItem }) {
   let body = null;
   if (item.name === "search_restaurants") {
     const restaurants = (result.restaurants ?? []) as Restaurant[];
-    const hiddenNote = typeof result.hidden_message === "string" ? <p className="muted">{result.hidden_message}</p> : null;
+    // Only when dishes were really hidden. "No matching dishes ... Nothing was hidden." is for the AI.
+    const hidden = Number(result.hidden_unsafe_dishes?.total) > 0;
+    const hiddenNote = hidden && typeof result.hidden_message === "string" ? <p className="muted">{result.hidden_message}</p> : null;
     body = restaurants.length === 0 ? (
       hiddenNote ?? <p>No matching dishes.</p>
     ) : (

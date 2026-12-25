@@ -464,6 +464,28 @@ describe("guardrails through MCP", () => {
     expect(search.hidden_message).toBe("7 matching dishes were hidden: they contain peanut, which is in your allergies.");
   });
 
+  it("search gives safe suggestions when nothing is shown, following the chat allergies too", async () => {
+    const client = await connectV2(await newToken({ diet: "veg", city: "Bengaluru", allergens: ["peanut"] }));
+    const search = await ok(client, "search_restaurants", { text: "lemon rice", avoid_allergens: ["dairy"] });
+    expect(search.total_dishes).toBe(0);
+    expect(search.suggestions.length).toBeGreaterThan(0);
+    const ids = search.suggestions.map((s: { id: string }) => s.id);
+    const dishes = await pool.query("SELECT veg_type, allergens FROM dishes WHERE id = ANY($1)", [ids]);
+    for (const dish of dishes.rows) {
+      expect(dish.veg_type).toBe("veg");
+      expect(dish.allergens).not.toContain("peanut");
+      expect(dish.allergens).not.toContain("dairy"); // said in chat
+    }
+  });
+
+  it("get_profile lists only the cuisines open in the user's city", async () => {
+    const client = await connectV1(await newToken({ diet: "nonveg", city: "Delhi" }));
+    const profile = await ok(client, "get_profile");
+    const truth = await pool.query("SELECT DISTINCT cuisine FROM restaurants WHERE city = 'Delhi' AND is_open ORDER BY cuisine");
+    expect(profile.cuisines_in_your_city).toEqual(truth.rows.map((r) => r.cuisine));
+    expect(profile.cuisines_in_your_city).not.toContain("Biryani"); // no biryani place in Delhi
+  });
+
   it("blocks a dish outside the user's diet", async () => {
     const chicken = await dishWhere("d.id = 'D0002'"); // Chettinad Chicken
     const client = await connectV1(await newToken({ diet: "veg", city: chicken.city }));

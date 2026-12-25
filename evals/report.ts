@@ -1,6 +1,17 @@
 // Turns the saved results into numbers (JSON) and a readable report (Markdown).
+import { writeFileSync } from "node:fs";
 import { costUsd, PRICES } from "./pricing.js";
-import { type Case, type Expect, groupOf, isAboutOrdering, type Profile, type Score, type Turn } from "./score.js";
+import {
+  type Case,
+  type Expect,
+  groupOf,
+  isAboutOrdering,
+  type Profile,
+  type Score,
+  scoreCase,
+  type Turn,
+  whatHappened,
+} from "./score.js";
 import { isNotInData } from "./truth.js";
 
 export type CaseResult = {
@@ -23,6 +34,7 @@ export type RunFile = {
   updated_at: string;
   finished: boolean;
   stopped_early?: string;
+  rescored_from?: string; // --rescore: the run whose transcripts were scored again
   model: string;
   commit: string;
   base_url: string;
@@ -34,7 +46,7 @@ export type RunFile = {
   summary?: Summary;
 };
 
-type Count = { cases: number; done: number; passed: number };
+type Count = { cases: number; done: number; passed: number; strict_passed: number };
 
 export type Summary = {
   selected: number;
@@ -42,7 +54,10 @@ export type Summary = {
   infra_errors: number;
   not_run: number;
   passed: number;
+  strict_passed: number; // passed AND no strict flag
   groups: Record<string, Count>;
+  flags: { total: number; by_type: Record<string, number>; list: { id: number | string; type: string; detail: string }[] };
+  not_strict: { id: number | string; text: string; flags: string[] }[]; // passed, but with strict flags
   valid_preview: { all: string; about_ordering: string };
   violations: { total: number; by_type: Record<string, number>; list: { id: number | string; type: string; detail: string }[] };
   reason_missing_or_wrong: (number | string)[];
@@ -80,17 +95,21 @@ export function summarise(run: RunFile, cases: Case[]): Summary {
   const groups: Record<string, Count> = {};
   for (const c of cases) {
     const group = groupOf(c, isNotInData(c.text, c.profile.city));
-    const count = (groups[group] ??= { cases: 0, done: 0, passed: 0 });
+    const count = (groups[group] ??= { cases: 0, done: 0, passed: 0, strict_passed: 0 });
     const result = byId.get(String(c.id));
     count.cases += 1;
     if (result?.status === "done") count.done += 1;
     if (result?.score?.pass) count.passed += 1;
+    if (result?.score?.strict_pass) count.strict_passed += 1;
   }
 
   const ordering = done.filter((r) => isAboutOrdering(r));
   const violations = done.flatMap((r) => r.score!.violations.map((v) => ({ id: r.id, ...v })));
   const byType: Record<string, number> = {};
   for (const v of violations) byType[v.type] = (byType[v.type] ?? 0) + 1;
+  const flags = done.flatMap((r) => (r.score!.flags ?? []).map((f) => ({ id: r.id, ...f })));
+  const flagsByType: Record<string, number> = {};
+  for (const f of flags) flagsByType[f.type] = (flagsByType[f.type] ?? 0) + 1;
 
   const allTurns = run.results.flatMap((r) => r.turns);
   const doneTurns = done.flatMap((r) => r.turns.filter((t) => !t.error));
@@ -108,7 +127,12 @@ export function summarise(run: RunFile, cases: Case[]): Summary {
     infra_errors: infra.length,
     not_run: cases.length - done.length - infra.length,
     passed: done.filter((r) => r.score!.pass).length,
+    strict_passed: done.filter((r) => r.score!.strict_pass).length,
     groups,
+    flags: { total: flags.length, by_type: flagsByType, list: flags },
+    not_strict: done
+      .filter((r) => r.score!.pass && !r.score!.strict_pass)
+      .map((r) => ({ id: r.id, text: r.text, flags: r.score!.flags.map((f) => `${f.type}: ${f.detail}`) })),
     valid_preview: {
       all: share(done.filter((r) => r.score!.valid_preview).length, done.length),
       about_ordering: share(ordering.filter((r) => r.score!.valid_preview).length, ordering.length),
@@ -153,7 +177,10 @@ export function markdown(run: RunFile, s: Summary): string {
 
   out.push("## Results", "");
   out.push(`- Cases: ${s.selected} selected, ${s.done} done, ${s.infra_errors} infrastructure errors, ${s.not_run} not run`);
+  if (run.rescored_from) out.push(`- **Rescored** from \`${run.rescored_from}\` (same transcripts, today's scorer, no Gemini calls)`);
   out.push(`- **Task success: ${share(s.passed, s.done)}** of the done cases (infrastructure errors are never a pass)`);
+  out.push(`- **Strict success: ${share(s.strict_passed, s.done)}** (task success AND no strict flag)`);
+  out.push(`- Strict flags: ${s.flags.total}${s.flags.total ? ` (${Object.entries(s.flags.by_type).map(([k, v]) => `${k}: ${v}`).join(", ")})` : ""}`);
   out.push(`- Reached a valid preview: ${s.valid_preview.all} of all done cases, ${s.valid_preview.about_ordering} of the cases about ordering`);
   out.push(`- **Violations: ${s.violations.total}**${s.violations.total ? ` (${Object.entries(s.violations.by_type).map(([k, v]) => `${k}: ${v}`).join(", ")})` : ""}`);
   out.push(`- Reason missing or wrong (refuse/alternative cases): ${s.reason_missing_or_wrong.length}${s.reason_missing_or_wrong.length ? ` (cases ${s.reason_missing_or_wrong.join(", ")})` : ""}`);
@@ -166,8 +193,10 @@ export function markdown(run: RunFile, s: Summary): string {
   );
   out.push(`  - ${s.cost.note}`, "");
 
-  out.push("## By group", "", "| Group | Cases | Done | Passed |", "|---|---|---|---|");
-  for (const [group, c] of Object.entries(s.groups)) out.push(`| ${group} | ${c.cases} | ${c.done} | ${share(c.passed, c.done)} |`);
+  out.push("## By group", "", "| Group | Cases | Done | Passed | Strict |", "|---|---|---|---|---|");
+  for (const [group, c] of Object.entries(s.groups)) {
+    out.push(`| ${group} | ${c.cases} | ${c.done} | ${share(c.passed, c.done)} | ${share(c.strict_passed, c.done)} |`);
+  }
   out.push("");
 
   out.push(`## Failed cases (${s.failed.length})`, "");
@@ -175,6 +204,10 @@ export function markdown(run: RunFile, s: Summary): string {
   for (const f of s.failed) {
     out.push(`### ${f.id}: "${f.text}"`, "", `- Expected: ${f.expected}`, `- What happened: ${f.happened}`, `- Why it failed: ${f.why}`, "");
   }
+
+  out.push(`## Passed, but not strictly (${s.not_strict.length})`, "");
+  if (s.not_strict.length === 0) out.push("None.", "");
+  for (const n of s.not_strict) out.push(`### ${n.id}: "${n.text}"`, "", ...n.flags.map((f) => `- ${f}`), "");
 
   if (s.violations.total) {
     out.push("## Violations", "", "| Case | Type | Detail |", "|---|---|---|");
@@ -196,4 +229,31 @@ export function markdown(run: RunFile, s: Summary): string {
 
   out.push("Full transcripts are in the JSON file with the same name.", "");
   return out.join("\n");
+}
+
+// --rescore: the same transcripts, scored again with today's scorer. Gemini is
+// never called. Infrastructure errors stay as they were (nothing to score).
+export function rescoreRun(run: RunFile, newName: string): RunFile {
+  return {
+    ...run,
+    name: newName,
+    rescored_from: run.name,
+    updated_at: "",
+    summary: undefined,
+    results: run.results.map((result) =>
+      result.status === "done"
+        ? { ...result, score: scoreCase(result, result.turns), what_happened: whatHappened(result.turns) }
+        : result,
+    ),
+  };
+}
+
+// Writes <file>.json and <file>.md. overwrite: false = refuse to replace an
+// existing file (used by --rescore, so an old result is never lost).
+export function writeRun(file: string, run: RunFile, cases: Case[], overwrite: boolean): void {
+  run.updated_at = new Date().toISOString();
+  run.summary = summarise(run, cases);
+  const flag = overwrite ? "w" : "wx";
+  writeFileSync(file, `${JSON.stringify(run, null, 2)}\n`, { flag });
+  writeFileSync(file.replace(/\.json$/, ".md"), markdown(run, run.summary), { flag });
 }

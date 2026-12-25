@@ -191,3 +191,48 @@ export function canFulfil(text: string, rules: Rules, maxTotal?: number): boolea
     (dish) => dishProblems(dish, rules).length === 0 && (maxTotal === undefined || dish.price <= maxTotal),
   );
 }
+
+// ---------- For the strict flags ----------
+
+// Size words are part of names ("Masala Dosa (Large)") but say nothing about the food.
+const SIZE_WORDS = new Set(["large", "regular", "special", "combo"]);
+
+// Every word that appears in a dish name, except sizes: "chicken", "rice", "dosa"...
+export const FOOD_WORDS = new Set(dishNameWords.flat().filter((word) => !SIZE_WORDS.has(word)));
+
+// Is there a dish (anywhere, or open in this city) whose name has all these words?
+export function fitsSomeDish(run: string[], city?: string): boolean {
+  return dishes.some((dish) => {
+    if (city !== undefined && (restaurantOf(dish).city !== city || !restaurantOf(dish).is_open)) return false;
+    const name = words(dish.name).map(singular);
+    return run.every((word) => name.includes(word));
+  });
+}
+
+// Runs of 2 or more food words in a row, e.g. "chicken fried rice".
+// Punctuation, numbers and other words end a run.
+export function foodRuns(text: string): string[][] {
+  const runs: string[][] = [];
+  for (const chunk of text.split(/[^A-Za-z\s]+/)) {
+    let run: string[] = [];
+    for (const word of [...words(chunk).map(singular), ""]) {
+      if (FOOD_WORDS.has(word)) {
+        run.push(word);
+        continue;
+      }
+      if (run.length >= 2) runs.push(run);
+      run = [];
+    }
+  }
+  return runs;
+}
+
+export const CUISINES = cuisines;
+
+// Cuisines with at least one open restaurant in the city.
+export function cuisinesIn(city: string): string[] {
+  return cuisines.filter((c) => restaurants.some((r) => r.city === city && r.is_open && r.cuisine === c));
+}
+
+// Restaurant names without their number ("Biryani Express"), longest first.
+export const RESTAURANT_BASE_NAMES = [...restaurantBaseNames].sort((a, b) => b.length - a.length);

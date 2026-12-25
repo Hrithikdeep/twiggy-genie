@@ -66,6 +66,16 @@ export async function getProfile(pool: pg.Pool, userId: number) {
   return result.rows[0];
 }
 
+// The cuisines that open restaurants in this city really have, A to Z.
+export async function cuisinesInCity(pool: pg.Pool, city: string | null): Promise<string[]> {
+  if (city === null) return [];
+  const result = await pool.query<{ cuisine: string }>(
+    "SELECT DISTINCT cuisine FROM restaurants WHERE city = $1 AND is_open ORDER BY cuisine",
+    [city],
+  );
+  return result.rows.map((row) => row.cuisine);
+}
+
 export async function saveProfile(pool: pg.Pool, userId: number, profile: CleanProfile) {
   const result = await pool.query(
     `UPDATE users

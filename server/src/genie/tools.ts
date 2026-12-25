@@ -15,6 +15,9 @@ import {
 // Tools that take diet and avoid_allergens (they can only make rules stricter).
 const CHAT_RULE_TOOLS = new Set(["search_restaurants", "get_menu", "add_to_cart", "update_cart_item"]);
 
+// Tools whose result IS the new cart.
+const CART_TOOLS = new Set(["add_to_cart", "update_cart_item"]);
+
 export type ToolError = { code: string; message: string; details?: unknown };
 export type ToolOutcome = { ok: true; data: Record<string, unknown> } | { ok: false; error: ToolError };
 
@@ -25,6 +28,10 @@ export type GenieTurn = {
   conversation: Conversation;
   turn: number; // the current user message's turn number
   message: string; // the current user message
+  // What the model sees in its data block. Read once per message, not before
+  // every model step. undefined = not read yet, or must be read again.
+  profile?: object;
+  cart?: object;
 };
 
 export async function connectToMcp(url: string, token: string): Promise<Client> {
@@ -91,7 +98,16 @@ export async function runGenieTool(turn: GenieTurn, name: string, input: Record<
     if (refusal) return { error: { code: "USER_NOT_CONFIRMED", message: refusal } };
   }
 
+  // Our copy of the cart: forget it before any tool that may change the cart,
+  // so a failed (or thrown) call makes the next model step read it again.
+  if (CART_TOOLS.has(name) || name === "place_order") turn.cart = undefined;
+
   const outcome = await callMcpTool(turn.client, name, args);
+
+  // add_to_cart and update_cart_item return the new cart: use it if it looks
+  // right. After an order the cart is empty: read it once.
+  if (CART_TOOLS.has(name) && outcome.ok && Array.isArray(outcome.data.items)) turn.cart = outcome.data;
+  if (name === "place_order" && outcome.ok) turn.cart = await readCart(turn);
 
   // Remember previews and extra-confirmation questions for later gate checks.
   if (name === "preview_order" && outcome.ok) {
@@ -104,15 +120,24 @@ export async function runGenieTool(turn: GenieTurn, name: string, input: Record<
   return outcome.ok ? outcome.data : { error: outcome.error };
 }
 
-// The profile and cart, read through MCP before each model call (see prompt.ts).
+// The cart through MCP. undefined when it could not be read (read again next time).
+export async function readCart(turn: GenieTurn): Promise<object | undefined> {
+  const cart = await callMcpTool(turn.client, "view_cart", {});
+  return cart.ok ? cart.data : undefined;
+}
+
+// The profile and cart for the data block before each model call (see prompt.ts).
+// The profile is read once per message; the cart only when our copy is missing.
 export async function currentData(turn: GenieTurn): Promise<object> {
   const [profile, cart] = await Promise.all([
-    callMcpTool(turn.client, "get_profile", {}),
-    callMcpTool(turn.client, "view_cart", {}),
+    turn.profile ?? callMcpTool(turn.client, "get_profile", {}).then((p) => (p.ok ? p.data : { error: p.error })),
+    turn.cart ?? readCart(turn),
   ]);
+  turn.profile = profile;
+  turn.cart = cart;
   return {
-    profile: profile.ok ? profile.data : { error: profile.error },
+    profile,
     said_in_this_chat: { diet: turn.conversation.diet, avoid_allergens: turn.conversation.avoid_allergens },
-    cart: cart.ok ? cart.data : { error: cart.error },
+    cart: cart ?? { error: { code: "CART_UNAVAILABLE", message: "The cart could not be read." } },
   };
 }

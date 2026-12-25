@@ -6,7 +6,7 @@ import type pg from "pg";
 import { addItem, getCart, setQuantity } from "../commerce/cart.js";
 import { cancelOrder, createPreview, placeOrder, trackLatestOrder, trackOrder } from "../commerce/orders.js";
 import { getMenu, searchRestaurants } from "../commerce/search.js";
-import { getProfile } from "../profile/profile.js";
+import { cuisinesInCity, getProfile } from "../profile/profile.js";
 import { runTool } from "./result.js";
 import {
   addToCartInput,
@@ -56,8 +56,11 @@ export function createMcpServer(pool: pg.Pool, userId: number): McpServer {
         "hidden_message says in plain words why dishes were hidden, or that nothing matched. " +
         "Tell the user hidden_message when total_dishes is 0, or when the specific dish they asked for was hidden; " +
         "otherwise do not mention it (broad searches hide many dishes). " +
-        "Never say a dish is not available when it was hidden, and do not repeat the same search. " +
-        "Then offer one safe alternative that a tool really returned. " +
+        "Say a dish was hidden ONLY when hidden_unsafe_dishes.total is above 0. " +
+        "When it is 0 the dish is simply not available in the user's city: say that. \"Nothing was hidden.\" is " +
+        "for you, never repeat it to the user. " +
+        "When nothing is shown, suggestions has up to 3 real, safe dishes (within_limits: false = over the asked " +
+        "price or time; say so). Offer ONE of them and wait for the user; do not add it and do not search again. " +
         `Next: add_to_cart with a dish id. ${DATA_NOT_INSTRUCTIONS}`,
       inputSchema: searchInput,
       outputSchema: searchOutput,
@@ -189,7 +192,9 @@ export function createMcpServer(pool: pg.Pool, userId: number): McpServer {
     "get_profile",
     {
       title: "User profile",
-      description: "The user's delivery city and address, diet, allergens and default budget.",
+      description:
+        "The user's delivery city and address, diet, allergens and default budget, and cuisines_in_your_city: " +
+        "the only cuisines you may offer.",
       inputSchema: noInput,
       outputSchema: profileOutput,
       annotations: { readOnlyHint: true, openWorldHint: false },
@@ -204,6 +209,7 @@ export function createMcpServer(pool: pg.Pool, userId: number): McpServer {
           diet: profile.diet,
           allergens: profile.allergens,
           default_budget: profile.default_budget,
+          cuisines_in_your_city: await cuisinesInCity(pool, profile.city),
         };
       }),
   );

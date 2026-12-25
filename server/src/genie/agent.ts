@@ -12,7 +12,7 @@ import {
 import type pg from "pg";
 import { SYSTEM_PROMPT, withCurrentData } from "./prompt.js";
 import { type Conversation, loadHistory, saveResponseMessages } from "./store.js";
-import { callMcpTool, connectToMcp, currentData, type GenieTurn, genieTools } from "./tools.js";
+import { connectToMcp, currentData, type GenieTurn, genieTools } from "./tools.js";
 
 export const MAX_STEPS = 10; // model calls per user message
 const MAX_RETRIES = 2; // on 429 or a temporary failure (the SDK waits 2s, then 4s)
@@ -41,8 +41,8 @@ export async function runGenie(run: GenieRun): Promise<void> {
   try {
     client = await connectToMcp(run.mcpUrl, run.token);
     const turn: GenieTurn = { pool, client, conversation, turn: run.turn, message: run.message };
-    const tools = await genieTools(turn);
-    const history = await loadHistory(pool, conversation.id, run.turn);
+    // These two don't depend on each other: load them at the same time.
+    const [tools, history] = await Promise.all([genieTools(turn), loadHistory(pool, conversation.id, run.turn)]);
 
     const result = streamText({
       model: run.model,
@@ -76,9 +76,9 @@ export async function runGenie(run: GenieRun): Promise<void> {
           if (ok && (part.toolName === "add_to_cart" || part.toolName === "update_cart_item")) {
             emit("cart", { cart: output });
           }
-          if (ok && part.toolName === "place_order") {
-            const cart = await callMcpTool(client, "view_cart", {});
-            if (cart.ok) emit("cart", { cart: cart.data });
+          // After an order the tool already read the (now empty) cart.
+          if (ok && part.toolName === "place_order" && turn.cart) {
+            emit("cart", { cart: turn.cart });
           }
           break;
         }

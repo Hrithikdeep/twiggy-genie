@@ -91,14 +91,14 @@ describe("hidden_message from search", () => {
     const body = await tokenSearch(nonvegBengaluru, "text=crab");
     expect(body.total_dishes).toBe(0);
     expect(body.hidden_unsafe_dishes.total).toBe(0);
-    expect(body.hidden_message).toBe("No matching dishes in Bengaluru.");
+    expect(body.hidden_message).toBe("No matching dishes in Bengaluru. Nothing was hidden.");
   });
 
   it("counts only dishes that matched every other filter", async () => {
     // All 7 lemon rice dishes cost more than Rs 1, so none of them matched: nothing was hidden.
     const body = await demoSearch("text=lemon%20rice&max_price=1");
     expect(body.hidden_unsafe_dishes.total).toBe(0);
-    expect(body.hidden_message).toBe("No matching dishes in Bengaluru.");
+    expect(body.hidden_message).toBe("No matching dishes in Bengaluru. Nothing was hidden.");
   });
 
   it("has no hidden_message when dishes were found and nothing was hidden", async () => {
@@ -129,6 +129,6 @@ describe("hiddenMessage wording", () => {
 
   it("is undefined when dishes were found and none hidden", () => {
     expect(hiddenMessage(none, "veg", 5, "Pune")).toBeUndefined();
-    expect(hiddenMessage(none, "veg", 0, "Pune")).toBe("No matching dishes in Pune.");
+    expect(hiddenMessage(none, "veg", 0, "Pune")).toBe("No matching dishes in Pune. Nothing was hidden.");
   });
 });

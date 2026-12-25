@@ -168,6 +168,17 @@ export const searchOutput = z.looseObject({
       dishes: z.array(searchDish),
     }),
   ),
+  // Filled only when nothing was shown: real, safe dishes to offer instead.
+  suggestions: z.array(
+    z.looseObject({
+      id: z.string(),
+      name: z.string(),
+      restaurant: z.looseObject({ id: z.string(), name: z.string() }),
+      price: z.number(),
+      eta_minutes: z.number(),
+      within_limits: z.boolean(), // false = over the asked price or max_eta
+    }),
+  ),
 });
 
 export const menuOutput = z.looseObject({
@@ -264,4 +275,5 @@ export const profileOutput = z.looseObject({
   diet: z.enum(DIETS).nullable(),
   allergens: strings,
   default_budget: z.number().nullable(),
+  cuisines_in_your_city: strings, // cuisines that open restaurants in the user's city really have
 });

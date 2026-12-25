@@ -1,16 +1,17 @@
 // Restaurant search and menus. Never selects the restaurant description:
 // it is untrusted text that must not reach users, the LLM or MCP clients.
 import type { Db } from "../db/transaction.js";
-import { checkDish, safetyWarnings } from "../guardrails/dish-safety.js";
+import { checkDish, type SafetyRules, safetyWarnings } from "../guardrails/dish-safety.js";
 import { safeName } from "../guardrails/sanitize.js";
 import { HttpError } from "../http/errors.js";
 import { distanceKm, travelMinutes } from "./eta.js";
-import { type ChatRules, getSafetyRules, getUserLocation, requireUserLocation } from "./location.js";
+import { type ChatRules, getSafetyRules, getUserLocation, requireUserLocation, type UserLocation } from "./location.js";
 import type { SearchInput } from "./schemas.js";
 import { matchesAllWords, toSearchWords } from "./text-match.js";
 
 const MAX_RESTAURANTS = 10;
 const MAX_DISHES_PER_RESTAURANT = 5;
+const MAX_SUGGESTIONS = 3;
 
 // allergens: which of the user's allergens hid at least one dish (sorted).
 type Hidden = { total: number; because_of_diet: number; because_of_allergens: number; allergens: string[] };
@@ -31,7 +32,8 @@ export function hiddenMessage(
   shown: number,
   city: string,
 ): string | undefined {
-  if (hidden.total === 0) return shown === 0 ? `No matching dishes in ${city}.` : undefined;
+  // "Nothing was hidden." is for the AI: then the dish is really not in this city.
+  if (hidden.total === 0) return shown === 0 ? `No matching dishes in ${city}. Nothing was hidden.` : undefined;
 
   const { allergens } = hidden;
   const one = hidden.total === 1;
@@ -111,6 +113,97 @@ const restaurantSorts = {
   eta: (a: RestaurantResult, b: RestaurantResult) =>
     a.fastest_eta_minutes - b.fastest_eta_minutes || b.rating - a.rating || a.id.localeCompare(b.id),
 };
+
+// A real dish offered when a search shows nothing.
+// within_limits: false = it is over the asked price or max_eta (the closest we have).
+export type Suggestion = {
+  id: string;
+  name: string;
+  restaurant: { id: string; name: string };
+  price: number;
+  eta_minutes: number;
+  within_limits: boolean;
+};
+
+type SuggestionRow = {
+  restaurant_id: string;
+  restaurant_name: string;
+  cuisine: string;
+  lat: number;
+  lng: number;
+  dish_id: string;
+  dish_name: string;
+  veg_type: string;
+  jain_friendly: boolean;
+  allergens: string[];
+  price: number;
+  prep_minutes: number;
+  dish_rating: number;
+};
+
+// Up to 3 safe dishes from open restaurants in the user's city, for a search
+// that showed nothing. The same safety rules as the search (profile + chat),
+// and veg: true if it was asked. Dishes inside the price and max_eta limits
+// come first; if none fit, the closest ones (least over the limits) come back.
+// Among those: more words like the search text, or the same cuisine, first.
+async function findSuggestions(
+  db: Db,
+  user: UserLocation,
+  rules: SafetyRules,
+  filters: SearchInput,
+): Promise<Suggestion[]> {
+  const result = await db.query<SuggestionRow>(
+    `SELECT r.id AS restaurant_id, r.name AS restaurant_name, r.cuisine, r.lat, r.lng,
+            d.id AS dish_id, d.name AS dish_name, d.veg_type, d.jain_friendly, d.allergens,
+            d.price, d.prep_minutes, d.rating AS dish_rating
+     FROM restaurants r
+     JOIN dishes d ON d.restaurant_id = r.id
+     WHERE r.city = $1 AND r.is_open
+       AND ($2::boolean IS NOT TRUE OR d.veg_type = 'veg')`,
+    [user.city, filters.veg ?? null],
+  );
+
+  const words = toSearchWords(filters.text);
+  const candidates = result.rows
+    .filter((row) => checkDish({ ...row, name: row.dish_name }, rules).allowed)
+    .map((row) => {
+      const eta = row.prep_minutes + travelMinutes(distanceKm(row, user));
+      // How far over the limits, in rupees plus minutes. 0 = inside both.
+      const over =
+        Math.max(0, row.price - (filters.max_price ?? row.price)) + Math.max(0, eta - (filters.max_eta ?? eta));
+      const likeness =
+        words.filter((word) => matchesAllWords(row.dish_name, [word])).length +
+        (filters.cuisine && row.cuisine.toLowerCase() === filters.cuisine.toLowerCase() ? 1 : 0);
+      return { row, eta, over, likeness };
+    });
+
+  candidates.sort(
+    (a, b) =>
+      a.over - b.over ||
+      b.likeness - a.likeness ||
+      b.row.dish_rating - a.row.dish_rating ||
+      a.row.dish_id.localeCompare(b.row.dish_id),
+  );
+
+  // One dish per name: "Lemon Rice (Large)" and "Lemon Rice (Regular)" count once.
+  const seen = new Set<string>();
+  const suggestions: Suggestion[] = [];
+  for (const { row, eta, over } of candidates) {
+    const plainName = row.dish_name.replace(/\s*\(.*\)$/, "").toLowerCase();
+    if (seen.has(plainName)) continue;
+    seen.add(plainName);
+    suggestions.push({
+      id: row.dish_id,
+      name: safeName(row.dish_name),
+      restaurant: { id: row.restaurant_id, name: safeName(row.restaurant_name) },
+      price: row.price,
+      eta_minutes: eta,
+      within_limits: over === 0,
+    });
+    if (suggestions.length === MAX_SUGGESTIONS) break;
+  }
+  return suggestions;
+}
 
 export async function searchRestaurants(db: Db, userId: number, filters: SearchInput) {
   const user = await requireUserLocation(db, userId);
@@ -234,6 +327,8 @@ export async function searchRestaurants(db: Db, userId: number, filters: SearchI
     hidden_message: hiddenMessage(hidden, rules.diet, totalDishes, user.city),
     warnings: safetyWarnings(rules),
     restaurants: top,
+    // Only when nothing was shown: real, safe dishes to offer instead.
+    suggestions: totalDishes === 0 ? await findSuggestions(db, user, rules, filters) : [],
   };
 }
 
