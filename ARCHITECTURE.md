@@ -1,7 +1,8 @@
 # Twiggy Genie: architecture
 
 This document explains how Twiggy Genie works inside and why it is built this
-way. For setup and usage, see [README.md](README.md).
+way. For setup and usage, see [README.md](README.md). The live app is at
+https://twiggy-genie-qh8u.onrender.com.
 
 ## The big picture
 
@@ -183,7 +184,7 @@ Some rules are too important to leave to the prompt:
 | Bearer token only on `/mcp` (no cookies, no user ids in tool input) | `mcp/auth.ts` | every MCP request |
 | Clean names (no control or invisible characters, length cap) | `guardrails/sanitize.ts` | every name in every response |
 | Rate limits | `auth/rate-limit.ts` | login, sign up, demo, chat, eval tokens, voice, groups |
-| Live stream limits | `events-route.ts`, `groups/routes.ts` | opening a live stream |
+| Live stream limits | `commerce/events-route.ts`, `groups/routes.ts` | opening a live stream |
 | Security headers (CSP and others) | `http/security-headers.ts` | every response |
 | Error messages without secrets or provider text | `http/errors.ts`, `genie/agent.ts`, `voice/` | every error |
 
