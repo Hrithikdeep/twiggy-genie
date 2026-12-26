@@ -2,6 +2,7 @@ import path from "node:path";
 import express from "express";
 import type pg from "pg";
 import { authRoutes } from "./auth/routes.js";
+import { type EventOptions, eventRoutes } from "./commerce/events-route.js";
 import { commerceRoutes } from "./commerce/routes.js";
 import { evalRoutes } from "./eval/routes.js";
 import { chatRoutes, type GenieOptions } from "./genie/routes.js";
@@ -10,6 +11,7 @@ import { mcpRoute } from "./mcp/index.js";
 import { profileRoutes } from "./profile/routes.js";
 import type { SuggestOptions } from "./suggest/suggest.js";
 import { suggestRoutes } from "./suggest/routes.js";
+import { usualRoutes } from "./usual/routes.js";
 import { type VoiceOptions, voiceRoutes } from "./voice/routes.js";
 
 // The React build lives here after "npm run build".
@@ -27,6 +29,8 @@ export type AppOptions = {
   voice?: VoiceOptions;
   // Clock and weather for suggestions (REST and MCP). Tests pass fixed ones.
   suggest?: SuggestOptions;
+  // Live order events: heartbeat and the open-stream limit. Tests make them small.
+  events?: EventOptions;
 };
 
 // createApp builds the Express app without starting it.
@@ -51,9 +55,11 @@ export function createApp(pool: pg.Pool, options: AppOptions = {}) {
   app.use("/api", profileRoutes(pool));
   app.use("/api", evalRoutes(pool));
   app.use("/api", commerceRoutes(pool));
+  app.use("/api", eventRoutes(pool, options.events));
   app.use("/api", chatRoutes(pool, options.genie));
   app.use("/api", voiceRoutes(pool, options.voice));
   app.use("/api", suggestRoutes(pool, options.suggest));
+  app.use("/api", usualRoutes(pool));
 
   // MCP for AI assistants (Claude Desktop, Cursor...). Bearer token only.
   app.all("/mcp", mcpRoute(pool, options.suggest));

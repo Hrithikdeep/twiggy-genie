@@ -1,10 +1,9 @@
-// An order with a progress line. Fetches a fresh copy as soon as it shows (the
-// copy it got may be old), then every 5 seconds until delivered or cancelled.
+// An order with a progress line. Fetches a fresh copy once when it shows (the
+// copy it got may be old). After that the page's live stream updates it.
 import { useEffect, useRef, useState } from "react";
 import { api, ApiError, friendlyMessage, type Order } from "../api.js";
+import { liveOrders } from "../lib/live-orders.js";
 import { isFinal, newerOrder, orderProgress, orderTimeFact, statusWord } from "../lib/order-status.js";
-
-const POLL_MS = 5_000;
 
 function time(iso: string): string {
   return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -35,25 +34,31 @@ export function OrderCard({ order: given, onChange }: Props) {
   // Tell the page (the Orders list row) when the status changes.
   useEffect(() => onChange?.(order), [order, onChange]);
 
+  // One fresh copy right away (the one we were given may be old), then live updates.
+  // A finished order never changes, so it neither asks nor listens.
   useEffect(() => {
     if (final) return;
     let stopped = false;
-    async function refresh() {
-      try {
-        const fresh = await api.order(order.id);
-        if (!stopped) {
-          setOrder(fresh);
-          setError(null);
-        }
-      } catch (problem) {
-        if (!stopped) setError(friendlyMessage(problem)); // keep trying
+    liveOrders.watch(order);
+    const stopListening = liveOrders.subscribe((fresh) => {
+      if (fresh.id === order.id) {
+        setOrder(fresh);
+        setError(null);
       }
-    }
-    void refresh(); // right away: the copy we were given may be old
-    const timer = setInterval(refresh, POLL_MS);
+    });
+    api.order(order.id).then(
+      (fresh) => {
+        if (stopped) return;
+        liveOrders.watch(fresh);
+        setOrder(fresh);
+      },
+      (problem) => {
+        if (!stopped) setError(friendlyMessage(problem));
+      },
+    );
     return () => {
       stopped = true;
-      clearInterval(timer);
+      stopListening();
     };
   }, [order.id, final]);
 

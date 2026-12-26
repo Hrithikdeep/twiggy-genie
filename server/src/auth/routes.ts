@@ -3,7 +3,9 @@ import { Router, type Response } from "express";
 import type pg from "pg";
 import { z } from "zod";
 import { HttpError } from "../http/errors.js";
+import { withTransaction } from "../db/transaction.js";
 import { cleanProfile } from "../profile/profile.js";
+import { addSampleOrders } from "../usual/demo-orders.js";
 import { hashPassword, verifyDummyPassword, verifyPassword } from "./passwords.js";
 import { rateLimit } from "./rate-limit.js";
 import { currentUserId, readToken, requireUser, SESSION_COOKIE } from "./require-user.js";
@@ -105,28 +107,43 @@ export function authRoutes(pool: pg.Pool, authRateLimit: number, demoRateLimit =
     res.json({ user: { id: user.id, email } });
   });
 
-  // "Try demo": a fresh user with a ready profile, logged in with the normal cookie.
+  // "Try demo": a fresh user with a ready profile and three sample past
+  // orders (so "my usual" works), logged in with the normal cookie.
   router.post("/auth/demo", demoLimit, async (_req, res) => {
     const profile = await cleanProfile(pool, DEMO_PROFILE);
     const email = `demo-${randomUUID()}@demo.twiggy.local`;
-    const inserted = await pool.query<{ id: number }>(
-      `INSERT INTO users (email, password_hash, address, city, lat, lng, diet, allergens, default_budget)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-       RETURNING id`,
-      [
-        email,
-        DEMO_PASSWORD_HASH,
-        profile.address,
-        profile.city,
-        profile.lat,
-        profile.lng,
-        profile.diet,
-        profile.allergens,
-        profile.defaultBudget,
-      ],
-    );
-    await startSession(res, pool, inserted.rows[0].id);
-    res.status(201).json({ user: { id: inserted.rows[0].id, email } });
+    // One transaction: the user and the sample orders exist together, or not at all.
+    const userId = await withTransaction(pool, async (client) => {
+      const inserted = await client.query<{ id: number }>(
+        `INSERT INTO users (email, password_hash, address, city, lat, lng, diet, allergens, default_budget)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         RETURNING id`,
+        [
+          email,
+          DEMO_PASSWORD_HASH,
+          profile.address,
+          profile.city,
+          profile.lat,
+          profile.lng,
+          profile.diet,
+          profile.allergens,
+          profile.defaultBudget,
+        ],
+      );
+      const id = inserted.rows[0].id;
+      await addSampleOrders(client, {
+        id,
+        city: profile.city,
+        lat: profile.lat,
+        lng: profile.lng,
+        address: DEMO_PROFILE.address,
+        rules: { diet: profile.diet, allergens: profile.allergens },
+        budget: DEMO_PROFILE.defaultBudget,
+      });
+      return id;
+    });
+    await startSession(res, pool, userId);
+    res.status(201).json({ user: { id: userId, email } });
   });
 
   // Deletes the current token (cookie or Bearer) and clears the cookie.

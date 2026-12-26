@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Cart, Order, Preview, StoredMessage } from "../api.js";
 import {
   applyEvent,
+  applyOrderUpdate,
   type ChatItem,
   CONTINUE_MESSAGE,
   groupItems,
@@ -12,6 +13,7 @@ import {
   retryMessage,
   type ToolItem,
   toolLabel,
+  withSeenStatusLines,
 } from "./chat-items.js";
 import { cartRuleHint, rulesInForce } from "./rules.js";
 
@@ -412,5 +414,55 @@ describe("latestReply", () => {
   it("is null while the newest message has no reply yet", () => {
     expect(latestReply([{ kind: "assistant", id: "a1", text: "Hi." }, { kind: "user", id: "u1", text: "yes" }])).toBeNull();
     expect(latestReply([])).toBeNull();
+  });
+});
+
+describe("live order status lines", () => {
+  const card: ChatItem = { kind: "order", id: "o-card", order: { ...order, history: [{ status: "PLACED", changed_at: "x" }] } as Order };
+  const withStatus = (status: string, steps: number) =>
+    ({ ...order, status, history: Array.from({ length: steps }, () => ({ status, changed_at: "x" })) }) as Order;
+  const genie: ChatItem = { kind: "assistant", id: "a1", text: "Your order is placed." };
+
+  it("updates the card and adds one short line for a new status", () => {
+    const result = applyOrderUpdate([card, genie], withStatus("OUT_FOR_DELIVERY", 4), new Set());
+    expect(result.shownKey).toBe("order-1:OUT_FOR_DELIVERY");
+    expect(result.items.at(-1)).toMatchObject({ kind: "status", text: "Your order from Dosa Corner is on the way." });
+    expect(result.items[0]).toMatchObject({ kind: "order", order: { status: "OUT_FOR_DELIVERY" } });
+  });
+
+  it("never shows the same status twice (a repeat, a reconnect or after a refresh)", () => {
+    const seen = new Set<string>();
+    let items: ChatItem[] = [card];
+    for (const update of [withStatus("ACCEPTED", 2), withStatus("ACCEPTED", 2), withStatus("PREPARING", 3), withStatus("PREPARING", 3)]) {
+      const result = applyOrderUpdate(items, update, seen);
+      if (result.shownKey) seen.add(result.shownKey);
+      items = result.items;
+    }
+    expect(items.filter((item) => item.kind === "status").map((item) => (item as { text: string }).text)).toEqual([
+      "Your order from Dosa Corner was accepted.",
+      "Your order from Dosa Corner is being prepared.",
+    ]);
+
+    // After a refresh: the same lines come back once, after their card, and the
+    // state the server sends on connect adds nothing new.
+    const restored = withSeenStatusLines([card, genie], seen);
+    expect(restored.map((item) => item.id)).toEqual(["o-card", "status-order-1:ACCEPTED", "status-order-1:PREPARING", "a1"]);
+    expect(applyOrderUpdate(restored, withStatus("PREPARING", 3), seen).shownKey).toBeNull();
+  });
+
+  it("no line for PLACED, and nothing at all for an order that is not in this chat", () => {
+    expect(applyOrderUpdate([card], withStatus("PLACED", 1), new Set()).shownKey).toBeNull();
+    const other = { ...withStatus("DELIVERED", 5), id: "order-2" };
+    const items = [card, genie];
+    expect(applyOrderUpdate(items, other, new Set()).items).toBe(items);
+  });
+
+  it("a status line is never read aloud and never repeated to Genie", () => {
+    const line = applyOrderUpdate([card, genie], withStatus("DELIVERED", 5), new Set()).items.at(-1)!;
+    const user: ChatItem = { kind: "user", id: "u1", text: "track it" };
+    // Play again and the spoken reply use latestReply: the line is not in it.
+    expect(latestReply([user, genie, line])).toEqual({ id: "a1", text: "Your order is placed." });
+    // Try again sends the user's own words, never the line's.
+    expect(retryMessage([genie, line], "track it")).toBe("track it");
   });
 });

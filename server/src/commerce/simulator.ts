@@ -4,9 +4,10 @@
 import type pg from "pg";
 import { safeErrorMessage } from "../db/pool.js";
 import { withTransaction } from "../db/transaction.js";
+import { type OrderChange, publishOrderChanges } from "./order-events.js";
 
 // Seconds after placing when each status is reached (at speed 1).
-const STEPS = [
+export const STEPS = [
   { status: "ACCEPTED", afterSeconds: 30 },
   { status: "PREPARING", afterSeconds: 120 },
   { status: "OUT_FOR_DELIVERY", afterSeconds: 240 },
@@ -21,18 +22,19 @@ export function simulatorSpeed(): number {
 
 // Brings active orders up to date. Must run inside a transaction (client).
 // filter limits it to one order or one user's orders.
-// Returns how many of the checked orders are still active afterwards.
+// Returns how many of the checked orders are still active afterwards, and
+// which orders changed. The caller publishes those AFTER the commit.
 export async function advanceOrders(
   client: pg.PoolClient,
   filter: { orderId?: string; userId?: number } = {},
-): Promise<number> {
+): Promise<{ stillActive: number; changed: OrderChange[] }> {
   const speed = simulatorSpeed();
 
   // Only active orders: CANCELLED and DELIVERED are never selected, so never changed.
   // FOR UPDATE locks them (in id order, so two runs can't deadlock); a cancel
   // waiting on the same row then sees the newest status.
-  const result = await client.query<{ id: string; status: string; elapsed_seconds: number }>(
-    `SELECT id, status, extract(epoch FROM now() - created_at)::float8 AS elapsed_seconds
+  const result = await client.query<{ id: string; user_id: number; status: string; elapsed_seconds: number }>(
+    `SELECT id, user_id, status, extract(epoch FROM now() - created_at)::float8 AS elapsed_seconds
      FROM orders
      WHERE status IN ('PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY')
        AND ($1::uuid IS NULL OR id = $1)
@@ -43,6 +45,7 @@ export async function advanceOrders(
   );
 
   let stillActive = 0;
+  const changed: OrderChange[] = [];
   for (const order of result.rows) {
     const simulatedSeconds = order.elapsed_seconds * speed;
 
@@ -64,10 +67,18 @@ export async function advanceOrders(
     const newStatus = dueSteps.length > 0 ? dueSteps[dueSteps.length - 1].status : order.status;
     if (newStatus !== order.status) {
       await client.query("UPDATE orders SET status = $2 WHERE id = $1", [order.id, newStatus]);
+      changed.push({ orderId: order.id, userId: order.user_id });
     }
     if (newStatus !== "DELIVERED") stillActive += 1;
   }
-  return stillActive;
+  return { stillActive, changed };
+}
+
+// advanceOrders in its own transaction, then (after the commit) the live events.
+export async function advanceAndPublish(pool: pg.Pool, filter: { orderId?: string; userId?: number } = {}) {
+  const result = await withTransaction(pool, (client) => advanceOrders(client, filter));
+  await publishOrderChanges(pool, result.changed);
+  return result;
 }
 
 // ---------- Background timer ----------
@@ -87,7 +98,7 @@ async function tick(pool: pg.Pool): Promise<void> {
   timer = null;
   let active: number;
   try {
-    active = await withTransaction(pool, (client) => advanceOrders(client));
+    active = (await advanceAndPublish(pool)).stillActive;
   } catch (error) {
     console.error(`Simulator: ${safeErrorMessage(error)}`);
     active = 1; // try again on the next tick

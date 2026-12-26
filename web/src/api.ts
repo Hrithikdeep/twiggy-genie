@@ -32,6 +32,22 @@ export type Suggestions = {
   suggestions: DishIdea[];
 };
 
+// GET /api/usual: the user's usual (a dish ordered at least twice) or last order.
+export type UsualItem = { dish_id: string; name: string; quantity: number; price: number; line_total: number };
+export type Usual =
+  | { kind: "none"; message: string }
+  | {
+      kind: "usual" | "last_order";
+      times_ordered: number | null;
+      note: string;
+      last_ordered_at: string;
+      restaurant: { id: string; name: string };
+      items: UsualItem[];
+      total: number;
+      available: boolean;
+      problems: string[];
+    };
+
 export type Profile = {
   email: string;
   address: string | null;
@@ -201,6 +217,7 @@ export const api = {
 
   conversation: (id: string) => request<Conversation>("GET", `/api/chat/${encodeURIComponent(id)}`),
   suggestions: () => request<Suggestions>("GET", "/api/suggestions"),
+  usual: () => request<Usual>("GET", "/api/usual"),
   createToken: () => request<{ token: string; expires_at: string }>("POST", "/api/tokens"),
 
   // Genie's latest reply of this conversation as mp3 (read by Sarvam). We send

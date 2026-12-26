@@ -2,7 +2,16 @@
 // after a page refresh. The cart lives here too, because chat events change it.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, api, type Cart, type Diet, friendlyMessage } from "../api.js";
-import { applyEvent, type ChatEvent, type ChatItem, messagesToItems, retryMessage } from "./chat-items.js";
+import {
+  applyEvent,
+  applyOrderUpdate,
+  type ChatEvent,
+  type ChatItem,
+  messagesToItems,
+  retryMessage,
+  withSeenStatusLines,
+} from "./chat-items.js";
+import { liveOrders, loadSeenStatus, rememberSeenStatus } from "./live-orders.js";
 import { createSseParser } from "./sse.js";
 import type { ReplyOutcome } from "./voice.js";
 
@@ -29,6 +38,7 @@ export function useChat() {
   const itemsRef = useRef<ChatItem[]>([]); // the latest items, for code outside React renders
   const lastTurn = useRef<{ start: number; message: string } | null>(null);
   const latestOrderId = useRef<string | null>(null); // to notice an order whose reply never arrived
+  const seenStatus = useRef<Set<string>>(loadSeenStatus()); // status lines already shown
 
   const show = useCallback((next: ChatItem[]) => {
     itemsRef.current = next;
@@ -74,7 +84,7 @@ export function useChat() {
         try {
           const conversation = await api.conversation(conversationId.current);
           if (!cancelled) {
-            show(messagesToItems(conversation.messages));
+            show(withSeenStatusLines(messagesToItems(conversation.messages), seenStatus.current));
             setChatRules({ diet: conversation.diet, avoid_allergens: conversation.avoid_allergens });
           }
         } catch (error) {
@@ -88,6 +98,20 @@ export function useChat() {
       cancelled = true;
     };
   }, [loadCart, show]);
+
+  // Live order updates: the order card in this chat changes, and each new
+  // status gets one short line. The line only shows here: it is not spoken
+  // and not sent to Genie (send() only ever sends what the user typed or said).
+  useEffect(
+    () =>
+      liveOrders.subscribe((order) => {
+        const result = applyOrderUpdate(itemsRef.current, order, seenStatus.current);
+        if (result.items === itemsRef.current) return; // not an order of this chat
+        if (result.shownKey) rememberSeenStatus(seenStatus.current, result.shownKey);
+        show(result.items);
+      }),
+    [show],
+  );
 
   // After Stop, a lost connection or an error: the server may have done more
   // than we saw. Reload the cart, and show an order that was placed anyway.
@@ -143,7 +167,8 @@ export function useChat() {
               // GENIE_BUSY or GENIE_ERROR: the server already sends friendly words.
               problem = { kind: "error", id: `error-${Date.now()}`, message: event.data.message, canRetry: true };
             } else {
-              local = applyEvent(local, event);
+              // From the newest items, so a status line that came in meanwhile stays.
+              local = applyEvent(itemsRef.current, event);
               show(local);
               const placed = local.at(-1);
               if (placed?.kind === "order") latestOrderId.current = placed.order.id;

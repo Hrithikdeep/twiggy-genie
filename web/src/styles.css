@@ -856,6 +856,17 @@ textarea {
 .genie-text ol {
   padding-left: var(--s-5);
 }
+/* A live order update in the chat: one quiet line, not a message. */
+.status-line {
+  align-self: flex-start;
+  margin: 0;
+  padding: var(--s-1) var(--s-2);
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+  font-size: var(--fs-2);
+}
+
 .thinking {
   display: flex;
   align-items: center;
@@ -944,6 +955,12 @@ textarea {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: var(--s-3);
+}
+/* "Your usual": one card above the ideas, marked as the user's own. */
+.usual-card {
+  max-width: 320px;
+  margin-bottom: var(--s-5);
+  border-left: 3px solid var(--accent);
 }
 .idea-card {
   width: 100%;

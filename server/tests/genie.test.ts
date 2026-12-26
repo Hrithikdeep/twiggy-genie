@@ -4,6 +4,7 @@ import type { Server } from "node:http";
 import type pg from "pg";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { findUserIdByToken } from "../src/auth/tokens.js";
 import { stopSimulator } from "../src/commerce/simulator.js";
 import { CHAT_RATE_LIMIT } from "../src/genie/routes.js";
 import { HISTORY_TURNS } from "../src/genie/store.js";
@@ -19,6 +20,7 @@ import {
   toolIds,
   userTexts,
 } from "./genie-helpers.js";
+import { type Dish, pastOrder } from "./commerce-helpers.js";
 import { prepareTestDatabase } from "./test-db.js";
 
 let pool: pg.Pool;
@@ -164,6 +166,30 @@ describe("POST /api/chat basics", () => {
       expect(row.veg_type).toBe("veg");
       expect(row.allergens).not.toContain("dairy");
     }
+    expect(names(response.events)).not.toContain("cart"); // nothing was added
+  });
+
+  it("get_my_usual follows the allergies said in chat: not available, with the reason, and nothing is added", async () => {
+    const token = await newToken({ diet: "nonveg", city: "Bengaluru" });
+    const userId = (await findUserIdByToken(pool, token))!;
+    const dairy = (
+      await pool.query<Dish>(
+        `SELECT d.id, d.name, d.price, d.restaurant_id FROM dishes d JOIN restaurants r ON r.id = d.restaurant_id
+         WHERE r.city = 'Bengaluru' AND r.is_open AND 'dairy' = ANY (d.allergens) ORDER BY d.id LIMIT 1`,
+      )
+    ).rows[0];
+    await pastOrder(pool, userId, [{ dish: dairy, quantity: 1 }], { daysAgo: 3 });
+    await pastOrder(pool, userId, [{ dish: dairy, quantity: 1 }], { daysAgo: 1 });
+
+    current = scriptedModel([
+      { calls: [{ name: "get_my_usual", input: { avoid_allergens: ["dairy"] } }] },
+      text("Your usual has dairy, so I did not add it."),
+    ]);
+    const response = await say(token, "No dairy today please. Get me my usual");
+    const usual = results(response.events, "get_my_usual")[0];
+    expect(usual.ok).toBe(true);
+    expect(usual.result).toMatchObject({ kind: "usual", times_ordered: 2, available: false });
+    expect(usual.result.problems.join(" ")).toContain("dairy, which is in your allergies");
     expect(names(response.events)).not.toContain("cart"); // nothing was added
   });
 

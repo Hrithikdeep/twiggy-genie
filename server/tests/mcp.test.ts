@@ -24,6 +24,7 @@ import {
   profileOutput,
   searchOutput,
   suggestOutput,
+  usualOutput,
 } from "../src/mcp/schemas.js";
 import { expectNoDescriptions } from "./commerce-helpers.js";
 import { prepareTestDatabase } from "./test-db.js";
@@ -38,7 +39,7 @@ const CONTEST_TOOLS = [
   "track_order",
   "cancel_order",
 ];
-const ALL_TOOLS = [...CONTEST_TOOLS, "update_cart_item", "get_profile", "suggest_dishes"];
+const ALL_TOOLS = [...CONTEST_TOOLS, "update_cart_item", "get_profile", "suggest_dishes", "get_my_usual"];
 
 const OUTPUTS: Record<string, z.ZodType> = {
   search_restaurants: searchOutput,
@@ -52,6 +53,7 @@ const OUTPUTS: Record<string, z.ZodType> = {
   cancel_order: orderOutput,
   get_profile: profileOutput,
   suggest_dishes: suggestOutput,
+  get_my_usual: usualOutput,
 };
 
 const INJECTED = ["R007", "R023", "R041", "R058", "R077", "R096", "R111", "R118"];
@@ -250,13 +252,13 @@ describe("auth on /mcp", () => {
 });
 
 describe.each(CLIENTS)("$label", ({ connect }) => {
-  it("lists all 11 tools (the 8 contest tools and 3 more), each with input and output schemas", async () => {
+  it("lists all 12 tools (the 8 contest tools and 4 more), each with input and output schemas", async () => {
     const client = await connect(await newToken({ diet: "veg", city: "Bengaluru" }));
     const { tools } = await client.listTools();
 
     expect(tools.map((tool) => tool.name).sort()).toEqual([...ALL_TOOLS].sort());
     // Every place that states the number of tools says the true number.
-    expect(tools).toHaveLength(11);
+    expect(tools).toHaveLength(12);
     expect(readFileSync("web/src/pages/LandingPage.tsx", "utf8")).toContain(`"${tools.length} MCP tools"`);
     expect(readFileSync("server/src/mcp/tools.ts", "utf8")).toContain(`its ${tools.length} tools`);
     for (const tool of tools) {
@@ -376,7 +378,7 @@ describe("tool list details", () => {
   });
 
   it("annotations: read-only tools, and place_order is destructive", () => {
-    for (const name of ["search_restaurants", "get_menu", "view_cart", "track_order", "get_profile", "suggest_dishes"]) {
+    for (const name of ["search_restaurants", "get_menu", "view_cart", "track_order", "get_profile", "suggest_dishes", "get_my_usual"]) {
       expect(tool(name).annotations.readOnlyHint, name).toBe(true);
     }
     for (const name of ["add_to_cart", "update_cart_item", "place_order", "cancel_order"]) {
@@ -713,6 +715,22 @@ describe("suggest_dishes", () => {
     };
     expect(() => suggestOutput.parse(sample)).not.toThrow();
     expect(() => strict(suggestOutput).parse(sample)).toThrow();
+  });
+});
+
+describe("get_my_usual", () => {
+  it("a new user has no usual yet, and says so", async () => {
+    const client = await connectV2(await newToken({ diet: "veg", city: "Bengaluru" }));
+    expect(await ok(client, "get_my_usual", { avoid_allergens: ["dairy"] })).toEqual({
+      kind: "none",
+      message: "You have no past orders yet, so there is no usual.",
+    });
+  });
+
+  it("the output schema is loose; only the tests are strict", () => {
+    const sample = { kind: "none", message: "No orders.", added_later: true };
+    expect(() => usualOutput.parse(sample)).not.toThrow();
+    expect(() => strict(usualOutput).parse(sample)).toThrow();
   });
 });
 

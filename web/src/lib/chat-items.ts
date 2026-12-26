@@ -1,6 +1,6 @@
 // What the chat shows, as a list of items. Live SSE events and saved messages
 // (after a page refresh) both become the same items, through applyEvent().
-import type { Cart, Order, Preview, StoredMessage } from "../api.js";
+import type { Cart, Order, OrderStatus, Preview, StoredMessage } from "../api.js";
 import { newerOrder, statusWord } from "./order-status.js";
 
 export type ToolError = { code: string; message: string; details?: Record<string, unknown> };
@@ -23,7 +23,10 @@ export type ChatItem =
   | { kind: "preview"; id: string; preview: Preview }
   | { kind: "order"; id: string; order: Order }
   | { kind: "notice"; id: string; tone: "warning" | "danger"; title: string; text: string; reasons: string[] }
-  | { kind: "error"; id: string; message: string; canRetry: boolean };
+  | { kind: "error"; id: string; message: string; canRetry: boolean }
+  // A live order update, shown as one short line. Only on this screen: it is
+  // never spoken and never sent to Genie, so it can never count as a "yes".
+  | { kind: "status"; id: string; orderId: string; status: OrderStatus; text: string };
 
 // One SSE event from POST /api/chat.
 export type ChatEvent = { event: string; data: any };
@@ -161,6 +164,62 @@ function savedToolResult(part: Part) {
   return { id: part.toolCallId, name: part.toolName, ok: false, error };
 }
 
+// ---------- Live order status lines ----------
+
+const STATUS_PHRASES: Partial<Record<OrderStatus, string>> = {
+  ACCEPTED: "was accepted",
+  PREPARING: "is being prepared",
+  OUT_FOR_DELIVERY: "is on the way",
+  DELIVERED: "was delivered",
+  CANCELLED: "was cancelled",
+};
+const LINE_ORDER: OrderStatus[] = ["ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"];
+
+// The key that says "this status of this order was already shown".
+export const statusKey = (orderId: string, status: string) => `${orderId}:${status}`;
+
+function statusItem(order: { id: string; restaurant: { name: string } }, status: OrderStatus): ChatItem | null {
+  const phrase = STATUS_PHRASES[status];
+  if (!phrase) return null; // PLACED: the order card already says it
+  return {
+    kind: "status",
+    id: `status-${statusKey(order.id, status)}`,
+    orderId: order.id,
+    status,
+    text: `Your order from ${order.restaurant.name} ${phrase}.`,
+  };
+}
+
+// A live update of an order. If that order is in this chat: update its card
+// and add one line for its status, unless that status was shown before
+// (seen holds the keys of every line already shown, also before a refresh).
+// Returns the new items and the key to remember (null if no line was added).
+export function applyOrderUpdate(
+  items: ChatItem[],
+  order: Order,
+  seen: ReadonlySet<string>,
+): { items: ChatItem[]; shownKey: string | null } {
+  if (!items.some((item) => item.kind === "order" && item.order.id === order.id)) return { items, shownKey: null };
+
+  const updated = items.map((item): ChatItem =>
+    item.kind === "order" && item.order.id === order.id ? { ...item, order: newerOrder(item.order, order) } : item,
+  );
+  const key = statusKey(order.id, order.status);
+  const line = seen.has(key) ? null : statusItem(order, order.status);
+  return line ? { items: [...updated, line], shownKey: key } : { items: updated, shownKey: null };
+}
+
+// After a page refresh: the lines shown before come back, right after their order card.
+export function withSeenStatusLines(items: ChatItem[], seen: ReadonlySet<string>): ChatItem[] {
+  return items.flatMap((item) => {
+    if (item.kind !== "order") return [item];
+    const lines = LINE_ORDER.filter((status) => seen.has(statusKey(item.order.id, status)))
+      .map((status) => statusItem(item.order, status))
+      .filter((line): line is ChatItem => line !== null);
+    return [item, ...lines];
+  });
+}
+
 // ---------- "Try again" ----------
 
 export const CONTINUE_MESSAGE = "Please continue from where you stopped";
@@ -238,6 +297,7 @@ const RUNNING: Record<string, string> = {
   cancel_order: "Cancelling the order",
   get_profile: "Reading your profile",
   suggest_dishes: "Finding ideas for right now",
+  get_my_usual: "Looking up your usual",
 };
 
 const FAILED: Record<string, string> = {
@@ -252,6 +312,7 @@ const FAILED: Record<string, string> = {
   cancel_order: "Could not cancel the order",
   get_profile: "Could not read your profile",
   suggest_dishes: "Could not find ideas",
+  get_my_usual: "Could not find your usual",
 };
 
 // "Searched restaurants: 5 found", "Could not add to cart: not safe for your allergies"...
@@ -301,6 +362,9 @@ export function toolLabel(item: ToolItem): string {
       return "Read your profile";
     case "suggest_dishes":
       return `Found ${(result.suggestions as unknown[] | undefined)?.length ?? 0} ideas for right now`;
+    case "get_my_usual":
+      if (result.kind === "usual") return `Found your usual: ordered ${Number(result.times_ordered)} times`;
+      return result.kind === "last_order" ? "Found your last order" : "No past orders yet";
     default:
       return `Used ${item.name}`;
   }

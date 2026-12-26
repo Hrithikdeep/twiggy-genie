@@ -93,6 +93,21 @@ describe("Genie system prompt", () => {
     expect(prompt).toContain("Never add an idea to the cart until the user picks one.");
   });
 
+  it('"my usual" uses get_my_usual, adds it, then the normal preview and yes', () => {
+    expect(prompt).toContain('"My usual", "the usual", "wahi purana wala", "same as last time" or "Order my usual" means get_my_usual.');
+    expect(prompt).toContain("add its items with their quantities, call preview_order and wait for the normal yes.");
+    expect(prompt).toContain('kind "last_order" is the last order, not a usual: call it "your last order".');
+    expect(prompt).toContain("available false: say the problems as given, add nothing");
+  });
+
+  it('"Order my last order again" adds ALL its items with their quantities before the preview', () => {
+    expect(prompt).toContain('"Order my last order again" means get_my_usual too: add ALL its items with their quantities before the preview.');
+  });
+
+  it("may offer the usual once in a new chat with ideas, never adds it unasked", () => {
+    expect(prompt).toContain("In a new chat you may also call get_my_usual once and offer the usual as one more idea, only if available is true. Never add it unless asked.");
+  });
+
   it('"something nice" still gets exactly one question', () => {
     expect(prompt).toContain('Ask exactly one short question only when there is no clue at all ("something nice")');
   });

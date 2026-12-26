@@ -10,6 +10,7 @@ import { OrderCard } from "./OrderCard.js";
 import { PreviewCard } from "./PreviewCard.js";
 import { SuggestionCards } from "./SuggestionCards.js";
 import { ToolSteps } from "./ToolStep.js";
+import { UsualCard } from "./UsualCard.js";
 
 const EXAMPLE_PROMPTS = [
   { text: "Order something spicy and veg under 300" },
@@ -59,6 +60,7 @@ export function ChatThread({ items, cart, streaming, onSend, onRetry, onPlayAgai
             </li>
           ))}
         </ol>
+        <UsualCard onSend={onSend} disabled={streaming} />
         <SuggestionCards onSend={onSend} disabled={streaming} />
         <h3 className="section-label">Try one</h3>
         <ul className="example-prompts">
@@ -133,6 +135,13 @@ export function ChatThread({ items, cart, streaming, onSend, onRetry, onPlayAgai
                   </ul>
                 )}
               </Notice>
+            );
+          case "status":
+            // Shown only: never read aloud and never sent to Genie.
+            return (
+              <p key={item.id} className="status-line" role="status">
+                {item.text}
+              </p>
             );
           case "error":
             return (

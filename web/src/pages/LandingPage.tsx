@@ -24,7 +24,7 @@ const POINTS = [
   },
 ];
 
-const FACTS = ["120 restaurants", "3,000 dishes", "6 cities", "11 MCP tools"];
+const FACTS = ["120 restaurants", "3,000 dishes", "6 cities", "12 MCP tools"];
 
 export function LandingPage({ onLoggedIn, notice }: { onLoggedIn: () => void; notice: string | null }) {
   const [mode, setMode] = useState<Mode | null>(notice ? "login" : null); // null = form hidden
@@ -107,7 +107,7 @@ export function LandingPage({ onLoggedIn, notice }: { onLoggedIn: () => void; no
                 {working === "demo" ? "Starting the demo..." : "Try the demo"}
               </button>
               <p className="muted small">
-                A fresh demo account, no sign-up: veg, peanut allergy, Bengaluru, Rs 500 budget.
+                A fresh demo account, no sign-up: veg, peanut allergy, Bengaluru, Rs 500 budget. It includes sample past orders.
               </p>
             </div>
             {error && !mode && (

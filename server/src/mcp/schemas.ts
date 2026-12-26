@@ -124,6 +124,8 @@ export const noInput = z.object({});
 
 export const suggestInput = z.object({ ...chatRules });
 
+export const usualInput = z.object({ ...chatRules });
+
 // ---------- Outputs ----------
 
 const strings = z.array(z.string());
@@ -309,4 +311,27 @@ export const suggestOutput = z.looseObject({
       fits_the_moment: z.boolean(), // false = just a top-rated safe dish, not chosen for the time or weather
     }),
   ),
+});
+
+export const usualOutput = z.looseObject({
+  kind: z.enum(["usual", "last_order", "none"]), // last_order is NOT a usual: say so
+  message: z.string().optional(), // only for "none"
+  times_ordered: z.number().nullable().optional(), // only a usual has a count
+  note: z.string().optional(),
+  last_ordered_at: z.string().optional(),
+  restaurant: z.looseObject({ id: z.string(), name: z.string() }).optional(),
+  items: z
+    .array(
+      z.looseObject({
+        dish_id: z.string(),
+        name: z.string(),
+        quantity: z.number(),
+        price: z.number(), // today's price
+        line_total: z.number(),
+      }),
+    )
+    .optional(),
+  total: z.number().optional(),
+  available: z.boolean().optional(), // false = it cannot be ordered right now
+  problems: z.array(z.string()).optional(), // the true reasons when not available
 });

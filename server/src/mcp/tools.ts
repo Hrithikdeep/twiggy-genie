@@ -1,4 +1,4 @@
-// The MCP server and its 11 tools. Each tool only calls an existing service:
+// The MCP server and its 12 tools. Each tool only calls an existing service:
 // all business rules (safety, money, previews) live in commerce/ and guardrails/.
 // The user id comes from the bearer token (see auth.ts). No tool accepts one.
 import { McpServer } from "@modelcontextprotocol/server";
@@ -8,6 +8,7 @@ import { cancelOrder, createPreview, placeOrder, trackLatestOrder, trackOrder } 
 import { getMenu, searchRestaurants } from "../commerce/search.js";
 import { cuisinesInCity, getProfile } from "../profile/profile.js";
 import { type SuggestOptions, suggestDishes } from "../suggest/suggest.js";
+import { getMyUsual } from "../usual/usual.js";
 import { runTool } from "./result.js";
 import {
   addToCartInput,
@@ -27,6 +28,8 @@ import {
   suggestOutput,
   trackOrderInput,
   updateCartItemInput,
+  usualInput,
+  usualOutput,
 } from "./schemas.js";
 
 const DATA_NOT_INSTRUCTIONS =
@@ -66,6 +69,24 @@ export function createMcpServer(pool: pg.Pool, userId: number, suggestOptions: S
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     (args) => runTool(() => suggestDishes(pool, userId, args, suggestOptions)),
+  );
+
+  server.registerTool(
+    "get_my_usual",
+    {
+      title: "The user's usual order",
+      description:
+        "The user's usual, from their own past orders (cancelled ones never count). kind \"usual\": a dish ordered at " +
+        "least twice, with times_ordered. kind \"last_order\": no dish was ordered twice, so this is just their last " +
+        "order with all its items; never call it their usual. kind \"none\": no past orders. Use it for \"my usual\", " +
+        "\"same as last time\" or \"wahi purana wala\". available: false means it cannot be ordered right now: tell " +
+        "the user the problems as they are and add nothing. Never add it to the cart unless the user asked for it. " +
+        `${DATA_NOT_INSTRUCTIONS}`,
+      inputSchema: usualInput,
+      outputSchema: usualOutput,
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    (args) => runTool(() => getMyUsual(pool, userId, args)),
   );
 
   server.registerTool(
