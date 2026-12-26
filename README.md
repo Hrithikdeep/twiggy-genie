@@ -34,7 +34,27 @@ order an unsafe dish or order without your yes.
 6. Optional: open **Connect** to create an MCP token and use the same tools
    from Cursor or MCP Inspector.
 
-## Get a test token
+## Test logins
+
+There are three ways in. None of them needs you to sign up.
+
+### 1. Try the demo (no login)
+
+Open https://twiggy-genie-qh8u.onrender.com and click **Try the demo**. Each
+click makes a fresh demo account with a veg diet, a peanut allergy, a Rs 500
+budget, Bengaluru as the city and three sample past orders (so **Your usual**
+has something to show).
+
+### 2. Judge account
+
+| Email | Password | Profile |
+|---|---|---|
+| `judge@example.com` | `12345678` | veg, peanut allergy, Bengaluru, budget Rs 500 |
+
+Log in with **Log in** on the start page. From the **Connect** page this account
+can also create an MCP token for Cursor, Claude Desktop or MCP Inspector.
+
+### 3. A token for automated tests
 
 `POST /api/eval/token` creates a fresh user with the profile you send and
 returns a bearer token for `/mcp`. No login is needed. The token lasts 7 days.
@@ -152,6 +172,39 @@ Every tool acts as the user of the bearer token. No tool accepts a user id.
   On the way and Delivered, and open pages update live (Server-Sent Events).
 - **Group orders.** The host shares a link, friends join without an account
   and add their own dishes. Only the host places the order.
+
+## Feature status
+
+Checked against the code on the live commit. "Where to try" is in the live app
+unless it names an MCP tool, a file or a command.
+
+| Brief item | Feature | Status | Where to try | Limits |
+|---|---|---|---|---|
+| M1 | Sign up, log in and profile (city, address, diet, allergies, budget) | Done | Start page; **Profile** page; MCP `get_profile` | Six cities only. Passwords need at least 8 characters. |
+| M1 | Separate data per user | Done | Any two accounts | Every MCP tool acts as the user of the bearer token; no tool takes a user id. |
+| M1 | Eval token | Done | `POST /api/eval/token` (see [Test logins](#test-logins)) | The token lasts 7 days. Eval users cannot log in to the web app. |
+| M2 | Search restaurants and dishes by dish, cuisine, price, rating, spice and ETA | Done | Chat; MCP `search_restaurants`, `get_menu` | Only open restaurants in the user's city. Up to 10 restaurants and 5 dishes each per search. |
+| M2 | Cart | Done | Chat page cart; MCP `add_to_cart`, `view_cart`, `update_cart_item` | One restaurant per cart. Up to 20 of one dish. |
+| M2 | ETA | Done | Search results, preview card | Cooking time plus a straight-line distance at 25 km/h, not a road route. |
+| M2 | Order lifecycle and simulator | Done | **Orders** page after an order | Delivery is simulated: Placed to Delivered in about 6 minutes. |
+| M2 | Tracking and cancel | Done | **Orders** page; MCP `track_order`, `cancel_order` | Cancel only while Placed or Accepted. |
+| M2 | Closed restaurants blocked | Done | Search, preview and place order | Uses the dataset's `is_open` flag; `open_hours` is shown but not used to decide. |
+| M3 | MCP server with 12 tools and bearer tokens | Done | **Connect** page; `https://twiggy-genie-qh8u.onrender.com/mcp` | Bearer token only; no OAuth sign-in. |
+| M3 | Confirmation id | Done | MCP `preview_order`, then `place_order` | Works once, for 10 minutes, and only for the cart it was made for. |
+| M4 | Genie chat, multi-turn | Done | Chat page | Gemini free tier: few calls per minute, so busy times can be slow or fail. 40 messages per user per 10 minutes. |
+| M4 | One question when the request is unclear | Done | Chat: send a request with no dish, taste or budget | A prompt rule, not code. One eval case failed on it on 26 December. |
+| M4 | A yes before ordering | Done | Chat: say `yes` to the preview card | Checked in code (`genie/gate.ts`): the yes must come in a later message than the preview. |
+| M5 | Diet and allergy rules | Done | Demo account (veg, peanut) | The dataset tags 7 allergens on each dish, and those are checked against the tags. For an allergen it does not track, dishes with that word in their name are blocked, and a warning says the rest cannot be verified. |
+| M5 | Money rules: second yes above Rs 2000 or the budget, "under N" limits | Done | Chat: ask for a large order | |
+| M5 | Prompt injection in restaurant data | Done | `server/tests/injection.test.ts`, `server/tests/mcp.test.ts` | Descriptions are never read, so they are never shown either. |
+| M6 | Eval script over the sample requests | Done | `npm run evals` (see [Eval results](#eval-results)) | One run per setting. No full run yet with the clean prompt. |
+| G1 | Streaming replies and visible tool steps | Done | Chat page: the reply streams in and each tool call shows as a step | |
+| G2 | Your usual | Done | Card on an empty chat; MCP `get_my_usual` | Group orders do not count. |
+| G3 | Live order updates | Done | **Orders** page, group pages | Works for one server process only. |
+| Bonus | Voice | Done | Mic button in the chat | Speech input needs a browser with speech recognition (for example Chrome or Safari); otherwise type. Natural voice needs Sarvam; otherwise the browser's voice reads replies. |
+| Bonus | Hinglish | Done | Type a Hinglish or Hindi request in the chat | Replies follow the language of the latest message. The eval scorer checks language with a word list. |
+| Bonus | Group orders | Done | **Group order** page, link opened in a private window | Up to 10 people. Links last 3 hours. Only the host can place or cancel. |
+| Bonus | Suggestions for right now | Done | Idea cards on an empty chat; MCP `suggest_dishes` | Up to 3 ideas, only dishes within the budget. Weather from Open-Meteo. |
 
 ## Safety rules in code
 
@@ -396,6 +449,30 @@ set to that database.
   tool calls and write the reply. The diet, allergy, money and confirmation
   rules, the eval scorer and the suggestion rules are plain code with tests.
   No AI model makes those decisions.
+
+## AI usage log
+
+Built from the git history, the code, this README, `evals/results/` and my own
+notes. "What AI did" lists what the commits added; as said above, Claude Code
+wrote most of it.
+
+**Whole project.** I set the rules: one step at a time, a plan before code,
+every item of the brief built, and tested on localhost before deployment. I
+used Claude in chat to review plans and outputs.
+
+| Step (commits) | What AI did | What I decided or checked | What went wrong and was corrected |
+|---|---|---|---|
+| 1 Skeleton (`3c11a64`) | Express and React skeleton with a health check and its test | Ran the app on localhost. | None recorded. |
+| 2 Database (`029e300`) | Migrations 001 to 004, migration runner, dataset seed, seed validation tests | Created the Neon databases, ran migrations and seed, checked the row counts. | The database was unreachable (`ENOTFOUND`). It was my network's DNS, not the code. |
+| 3 Auth, profile and eval token (`78eb80e`) | Sign up and log in, hashed tokens, rate limits, profile, `POST /api/eval/token` | Tested the eval token and profile with curl. | None recorded. |
+| 4 and 5 Commerce and guardrails (`3b282e9`, `64fe9a5`) | Search, cart, orders, ETA, order simulator; diet, allergen, dish safety, money and name cleaning rules; injection and safety tests | Ran search, cart, preview, order, blocked dish and Rs 2,000 checks from the terminal. | None recorded. |
+| 6 MCP server (`0373677`) | `/mcp` endpoint, bearer auth, tools and schemas, tests | Ran the full order flow with MCP Inspector. | Claude's advice in chat to use `z.object` for output schemas was wrong, because clients then reject extra fields. Claude Code used `z.looseObject` (`server/src/mcp/schemas.ts`). |
+| 7A Genie (`15ec526`) | Chat agent over MCP, prompt, confirmation gate, chat storage (migration 005) | Ran five real chats with Gemini and read the replies. | After refusing prawn curry, Genie offered a fish curry that is not in the data. The same kind of mistake showed up in the baseline evals as "chicken fried rice". `f74044e` addressed it: when nothing matches, search now returns up to 3 real dishes that pass the user's rules, and the scorer flags invented dishes. |
+| 7B and 7C Web app and design (`12906aa`, `f8d0d74`) | React pages and components, demo login; design, order status display, reasons for hidden dishes | Used the app in the browser. | After a cancel, the card said the order could no longer be cancelled. The first guess, a double request, was wrong: the card held an old copy of the order. It now fetches a fresh copy and a newer copy always wins. Genie also said lemon rice was not available when it was hidden for a peanut allergy; hidden dishes now come with their reason. |
+| Evals (`fb28f19`, `94a0d42`, `f74044e`, `d1944d2`) | Eval runner, scorer, report, 6 extra cases; strict checks against the data, honest suggestions, faster Genie | Ran the 40 intents and the extra cases myself. | The first scorer was too lenient: the transcripts showed invented dishes and cuisines claimed for cities that do not have them. Strict rescoring gave 27/40; after the fixes 39/40, and p50 latency went from 14.8 s to 8.5 s. Two later tries of the extra cases stopped on free tier quota errors and were counted as not passed. |
+| Voice (`cafba39`, `1ee9bfc`) | Browser voice in and out, Hindi number words, Hindi and Hinglish allergy names; Sarvam text to speech with the browser voice as fallback | Tested by speaking. Found the browser voice poor, asked for a better one, and chose the Sarvam voice by listening to samples. | "do" in Hinglish was read as one, not two; it is now read as 2 (`server/src/genie/numbers.ts`). A `.DS_Store` file was committed; it was removed and added to `.gitignore` in `e6627b4`. |
+| Suggestions, live tracking, your usual, group orders (`e6627b4`, `67eae00`, `43e2f73`) | Ideas from the time of day and the weather; Server-Sent Events for orders; "your usual" and demo sample orders; group links, friends without accounts, per-person checks (migration 006) | Tested in the browser, group orders with two windows. | The server wrote to a closed stream after a person was removed from a group. A removed person's pages are now told and then closed. |
+| Clean-up and deployment (`1cdd56d`, `2604853`) | Removed unused code and two dev scripts, new prompt examples, prompt honesty test, stricter scorer check; live link and final docs | Asked for the clean-up, ran the full test suite, deployed on Render, and tested chat, voice and MCP on the live link. | Sample request wording was found in the prompt and removed; a test now keeps it out. In the 26 December run Genie offered ideas for a vague request instead of one question; the prompt now separates the two. The scorer read one Hinglish reply as English; its word list was fixed and the extra cases rescored from 5/6 to 6/6 strict. A database test still expected 5 migrations instead of 6. |
 
 ## More
 
