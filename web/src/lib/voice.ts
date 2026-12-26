@@ -5,7 +5,7 @@
 // The most important rule: never listen while Genie is speaking, so the mic
 // can't hear Genie ask "Shall I place the order?" and send that as a yes.
 // (Even then, a spoken yes is a normal chat message: the server gate decides.)
-import { speakableText } from "./speech-text.js";
+import { speakableText } from "../../../server/src/voice/speech-text.js";
 
 export type VoiceLang = "en-IN" | "hi-IN";
 export const VOICE_LANGS: { value: VoiceLang; label: string }[] = [
@@ -35,6 +35,7 @@ export type VoiceLike = { lang: string; name: string };
 export interface UtteranceLike {
   lang: string;
   voice: VoiceLike | null;
+  rate: number;
   onend: (() => void) | null;
   onerror: (() => void) | null;
 }
@@ -43,6 +44,13 @@ export interface SynthLike {
   speak(utterance: UtteranceLike): void;
   cancel(): void;
   getVoices(): VoiceLike[];
+}
+
+// Genie's reply as audio from our server (Sarvam). stop() pauses it AND frees its memory.
+export interface PlayingAudio {
+  play(): Promise<void>; // rejected when the browser blocks or can't play it
+  stop(): void;
+  onended: (() => void) | null;
 }
 
 // SpeechRecognition, or Chrome and Safari's webkitSpeechRecognition. null = not supported.
@@ -74,19 +82,25 @@ export function voiceErrorMessage(code: string): string | null {
   }
 }
 
-// A matching Indian voice: the exact language ("hi-IN"), else any voice of
-// that language ("hi"). null = let the browser choose from utterance.lang.
+// The browser voice (the fallback): a matching Indian voice, the best quality
+// one first. Voices named "Natural", "Neural", "Premium", "Enhanced" or
+// "Google" usually sound much less robotic. null = let the browser choose.
+const GOOD_VOICE = /natural|neural|premium|enhanced|google/i;
+
 export function pickVoice(voices: VoiceLike[], lang: VoiceLang): VoiceLike | null {
   const clean = (value: string) => value.replace("_", "-").toLowerCase();
-  const exact = voices.find((voice) => clean(voice.lang) === lang.toLowerCase());
-  if (exact) return exact;
   const base = lang.split("-")[0]; // "en" or "hi"
-  const sameLanguage = voices.filter((voice) => clean(voice.lang).split("-")[0] === base);
-  const indian = sameLanguage.find((voice) => /india/i.test(voice.name));
-  if (indian) return indian;
-  // Any Hindi voice is fine; an American English voice is not "Indian", so let the browser choose.
-  return base === "hi" ? (sameLanguage[0] ?? null) : null;
+  const exact = voices.filter((voice) => clean(voice.lang) === lang.toLowerCase());
+  // No exact match: any Hindi voice, or an English voice made for India.
+  // (An American English voice is not "Indian", so then the browser chooses.)
+  const near = voices.filter(
+    (voice) => clean(voice.lang).split("-")[0] === base && (base === "hi" || /india/i.test(voice.name)),
+  );
+  const candidates = exact.length > 0 ? exact : near;
+  return candidates.find((voice) => GOOD_VOICE.test(voice.name)) ?? candidates[0] ?? null;
 }
+
+export const BROWSER_SPEECH_RATE = 0.95; // a little slower than normal sounds more natural
 
 // "Speak replies" turns on by itself after the first voice message, unless the
 // user already chose. stored: "on", "off", or null (never chosen).
@@ -116,20 +130,40 @@ export type VoiceDeps = {
   makeUtterance: (text: string) => UtteranceLike;
   onChange: (snapshot: VoiceSnapshot) => void;
   onFinal: (text: string) => void; // the user finished speaking: send this
+  makeAudio?: (audio: Blob) => PlayingAudio; // missing = only the browser voice
+  audioWaitMs?: number; // how long to wait for the server's audio (default AUDIO_WAIT_MS)
 };
+
+export const AUDIO_WAIT_MS = 6000; // the server gives up at 5 s; then the browser voice speaks
+
+// How a reply was read: our audio, the browser voice, not at all (mic on or
+// nothing to say), or dropped because it was stopped or a newer reply came.
+export type SpokenWith = "audio" | "browser" | "skipped" | "dropped";
 
 export function createVoice(deps: VoiceDeps) {
   let state: VoiceSnapshot = { listening: false, speaking: false, heard: "", error: null };
   let recognition: RecognitionLike | null = null;
   let cancelled = false;
   let busy = false; // Genie is thinking: the mic is off, so two messages never overlap
+  // Every stop adds 1. A reply that was waiting for its audio checks this
+  // number afterwards: if it changed, the audio is late and must never play.
+  let replyNumber = 0;
+  let audio: PlayingAudio | null = null; // the audio playing right now
+  let waiting: AbortController | null = null; // the audio download we are waiting for
 
   const set = (change: Partial<VoiceSnapshot>) => {
     state = { ...state, ...change };
     deps.onChange(state);
   };
 
+  // Stops everything that speaks: our audio (and frees it), a download in
+  // progress, and the browser voice.
   function stopSpeaking() {
+    replyNumber++;
+    waiting?.abort();
+    waiting = null;
+    audio?.stop();
+    audio = null;
     deps.synth?.cancel();
     if (state.speaking) set({ speaking: false });
   }
@@ -138,7 +172,7 @@ export function createVoice(deps: VoiceDeps) {
   function start(lang: VoiceLang): boolean {
     if (!deps.Recognition || busy || state.listening) return false;
     stopSpeaking();
-    if (deps.synth?.speaking) return false; // never listen while speaking
+    if (deps.synth?.speaking || audio !== null) return false; // never listen while speaking
 
     const rec = new deps.Recognition();
     rec.lang = lang;
@@ -202,11 +236,59 @@ export function createVoice(deps: VoiceDeps) {
     const utterance = deps.makeUtterance(words);
     utterance.lang = lang;
     utterance.voice = pickVoice(synth.getVoices(), lang);
+    utterance.rate = BROWSER_SPEECH_RATE;
     utterance.onend = () => set({ speaking: false });
     utterance.onerror = () => set({ speaking: false });
     set({ speaking: true });
     synth.speak(utterance);
     return true;
+  }
+
+  // Reads a finished reply: the server's audio if it comes in time and plays,
+  // otherwise the browser voice, silently. fetchAudio gets a signal that is
+  // aborted when we stop waiting.
+  async function speakReply(fetchAudio: (signal: AbortSignal) => Promise<Blob>, text: string, lang: VoiceLang): Promise<SpokenWith> {
+    if (state.listening || speakableText(text, lang) === "") return "skipped";
+    stopSpeaking(); // one reply at a time
+    const mine = replyNumber;
+    const isOld = () => mine !== replyNumber;
+
+    if (deps.makeAudio) {
+      const controller = new AbortController();
+      waiting = controller;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const tooSlow = new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), deps.audioWaitMs ?? AUDIO_WAIT_MS);
+      });
+      const blob = await Promise.race([fetchAudio(controller.signal).catch(() => null), tooSlow]);
+      clearTimeout(timer);
+      controller.abort(); // stop a download that is still running
+      if (waiting === controller) waiting = null;
+      if (isOld()) return "dropped"; // stopped, or a newer reply, while we waited
+
+      if (blob) {
+        const playing = deps.makeAudio(blob);
+        audio = playing;
+        playing.onended = () => {
+          if (audio !== playing) return;
+          playing.stop(); // frees the memory
+          audio = null;
+          set({ speaking: false });
+        };
+        set({ speaking: true });
+        try {
+          await playing.play();
+          return "audio";
+        } catch {
+          // The browser blocked it or can't play it: free it, then use the browser voice.
+          playing.stop();
+          if (audio === playing) audio = null;
+          set({ speaking: false });
+          if (isOld()) return "dropped";
+        }
+      }
+    }
+    return speak(text, lang) ? "browser" : "skipped";
   }
 
   // While Genie thinks, the mic is off. A mic that is on now is cancelled.
@@ -219,7 +301,7 @@ export function createVoice(deps: VoiceDeps) {
     if (state.error) set({ error: null });
   }
 
-  return { start, finish, cancel, speak, stopSpeaking, setBusy, clearError, snapshot: () => state };
+  return { start, finish, cancel, speak, speakReply, stopSpeaking, setBusy, clearError, snapshot: () => state };
 }
 
 export type VoiceController = ReturnType<typeof createVoice>;

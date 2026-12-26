@@ -182,6 +182,19 @@ export const api = {
   conversation: (id: string) => request<Conversation>("GET", `/api/chat/${encodeURIComponent(id)}`),
   createToken: () => request<{ token: string; expires_at: string }>("POST", "/api/tokens"),
 
+  // Genie's latest reply of this conversation as mp3 (read by Sarvam). We send
+  // only the conversation id: the server picks the text, so this is no free speech service.
+  speak: async (conversationId: string, signal: AbortSignal) => {
+    const response = await send("/api/voice/speak", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ conversation_id: conversationId }),
+      signal,
+    });
+    if (!response.ok) throw await errorFromResponse(response);
+    return response.blob();
+  },
+
   // The chat answer is a stream, so this returns the raw response (see use-chat.ts).
   chat: async (body: { conversation_id?: string; message: string }, signal: AbortSignal) => {
     const response = await send("/api/chat", {

@@ -116,8 +116,8 @@ export function Composer({ streaming, onSend, onStop, voice }: Props) {
         )}
         <p className="muted small voice-note">
           {voice.supported
-            ? "Some browsers send your speech to their own service to turn it into text. We never store audio."
-            : "Voice input is not supported in this browser. Typing works as usual."}
+            ? "Some browsers send your speech to their own service to turn it into text. Genie's replies are sent to a speech service to be read aloud. We never store audio."
+            : "Voice input is not supported in this browser. Typing works as usual. Genie's replies are sent to a speech service to be read aloud."}
         </p>
       </div>
     </form>

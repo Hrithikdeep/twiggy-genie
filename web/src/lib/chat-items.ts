@@ -340,3 +340,15 @@ export function groupItems(items: ChatItem[]): ShownItem[] {
   }
   return shown;
 }
+
+// Genie's text in the newest turn (after the last user message), and the id
+// of its last text bubble. null when that turn has no text (yet).
+export function latestReply(items: ChatItem[]): { id: string; text: string } | null {
+  let start = 0;
+  items.forEach((item, i) => {
+    if (item.kind === "user") start = i + 1;
+  });
+  const texts = items.slice(start).filter((item) => item.kind === "assistant");
+  const last = texts.at(-1);
+  return last ? { id: last.id, text: texts.map((item) => item.text).join("\n") } : null;
+}

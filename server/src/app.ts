@@ -8,6 +8,7 @@ import { chatRoutes, type GenieOptions } from "./genie/routes.js";
 import { errorHandler, HttpError } from "./http/errors.js";
 import { mcpRoute } from "./mcp/index.js";
 import { profileRoutes } from "./profile/routes.js";
+import { type VoiceOptions, voiceRoutes } from "./voice/routes.js";
 
 // The React build lives here after "npm run build".
 // "npm start" runs from the project root, so this path is relative to the root.
@@ -20,6 +21,8 @@ export type AppOptions = {
   demoRateLimit?: number;
   // Model, /mcp address and rate limit for Genie. Tests pass a mock model.
   genie?: GenieOptions;
+  // Text-to-speech provider, timeout and rate limit. Tests pass a fake provider.
+  voice?: VoiceOptions;
 };
 
 // createApp builds the Express app without starting it.
@@ -45,6 +48,7 @@ export function createApp(pool: pg.Pool, options: AppOptions = {}) {
   app.use("/api", evalRoutes(pool));
   app.use("/api", commerceRoutes(pool));
   app.use("/api", chatRoutes(pool, options.genie));
+  app.use("/api", voiceRoutes(pool, options.voice));
 
   // MCP for AI assistants (Claude Desktop, Cursor...). Bearer token only.
   app.all("/mcp", mcpRoute(pool));

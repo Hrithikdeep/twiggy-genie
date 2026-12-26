@@ -1260,6 +1260,10 @@ textarea {
   flex-basis: 100%;
   margin: 0;
 }
+.play-again {
+  display: block;
+  margin-top: var(--s-2);
+}
 .bubble-heard {
   display: block;
   font-size: var(--fs-1);

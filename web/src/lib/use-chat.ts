@@ -6,9 +6,10 @@ import { applyEvent, type ChatEvent, type ChatItem, messagesToItems, retryMessag
 import { createSseParser } from "./sse.js";
 import type { ReplyOutcome } from "./voice.js";
 
-// What send() tells the caller: how the reply ended, and its text (for speaking it).
-export type SendResult = { outcome: ReplyOutcome; reply: string };
-const NOT_SENT: SendResult = { outcome: "failed", reply: "" };
+// What send() tells the caller: how the reply ended, its text and its
+// conversation (to read it aloud).
+export type SendResult = { outcome: ReplyOutcome; reply: string; conversationId: string | null };
+const NOT_SENT: SendResult = { outcome: "failed", reply: "", conversationId: null };
 
 const STORAGE_KEY = "tg_conversation"; // the current conversation id, for page refreshes
 
@@ -176,7 +177,7 @@ export function useChat() {
         await recover();
       }
       await loadChatRules();
-      return { outcome, reply };
+      return { outcome, reply, conversationId: conversationId.current };
     },
     [show, recover, loadChatRules],
   );
@@ -200,5 +201,21 @@ export function useChat() {
     show([]);
   }, [show]);
 
-  return { items, cart, setCart, cartError, loadCart, chatRules, restoring, streaming, send, stop, retry, newChat };
+  const currentConversationId = useCallback(() => conversationId.current, []);
+
+  return {
+    items,
+    cart,
+    setCart,
+    cartError,
+    loadCart,
+    chatRules,
+    restoring,
+    streaming,
+    send,
+    stop,
+    retry,
+    newChat,
+    currentConversationId,
+  };
 }

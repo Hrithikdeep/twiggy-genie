@@ -6,6 +6,7 @@ import {
   CONTINUE_MESSAGE,
   groupItems,
   latestPreviewInfo,
+  latestReply,
   messagesToItems,
   previewState,
   retryMessage,
@@ -393,5 +394,23 @@ describe("cartRuleHint", () => {
       "Only dishes without tree nut can be added.",
     );
     expect(cartRuleHint({ ...profile, diet: "nonveg", allergens: [] }, { diet: null, avoid_allergens: [] })).toBeNull();
+  });
+});
+
+describe("latestReply", () => {
+  it("joins Genie's texts after the last user message and gives the last bubble's id", () => {
+    const items: ChatItem[] = [
+      { kind: "user", id: "u1", text: "hi" },
+      { kind: "assistant", id: "a1", text: "Old reply." },
+      { kind: "user", id: "u2", text: "order it" },
+      { kind: "assistant", id: "a2", text: "Adding it." },
+      { kind: "assistant", id: "a3", text: "Shall I place it?" },
+    ];
+    expect(latestReply(items)).toEqual({ id: "a3", text: "Adding it.\nShall I place it?" });
+  });
+
+  it("is null while the newest message has no reply yet", () => {
+    expect(latestReply([{ kind: "assistant", id: "a1", text: "Hi." }, { kind: "user", id: "u1", text: "yes" }])).toBeNull();
+    expect(latestReply([])).toBeNull();
   });
 });

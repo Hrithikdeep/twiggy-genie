@@ -116,6 +116,23 @@ export async function listMessages(pool: pg.Pool, conversationId: string) {
   return result.rows;
 }
 
+// Genie's text in the newest turn: what the app shows as the latest reply.
+// "" when that turn has no reply text yet (still running, or only tool calls).
+export async function latestReplyText(pool: pg.Pool, conversationId: string): Promise<string> {
+  const result = await pool.query<{ content: ModelMessage }>(
+    `SELECT content FROM genie_messages
+     WHERE conversation_id = $1 AND role = 'assistant'
+       AND turn = (SELECT max(turn) FROM genie_messages WHERE conversation_id = $1)
+     ORDER BY id`,
+    [conversationId],
+  );
+  const texts = result.rows.flatMap(({ content }) => {
+    if (typeof content.content === "string") return [content.content];
+    return content.content.flatMap((part) => (part.type === "text" ? [part.text] : []));
+  });
+  return texts.join("\n").trim();
+}
+
 // ---------- Previews (for the confirmation gate) ----------
 
 export async function recordPreview(pool: pg.Pool, conversationId: string, confirmationId: string, turn: number) {

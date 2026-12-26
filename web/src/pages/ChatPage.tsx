@@ -7,6 +7,7 @@ import { ChatThread } from "../components/ChatThread.js";
 import { Composer } from "../components/Composer.js";
 import { Loading } from "../components/States.js";
 import { cartRuleHint, rulesInForce } from "../lib/rules.js";
+import { latestReply } from "../lib/chat-items.js";
 import { useChat } from "../lib/use-chat.js";
 import { useVoice } from "../lib/use-voice.js";
 
@@ -30,6 +31,11 @@ export function ChatPage({ profile }: { profile: Profile }) {
   const stop = () => {
     stopSpeaking();
     chat.stop();
+  };
+  const playAgain = () => {
+    const id = chat.currentConversationId();
+    const reply = latestReply(chat.items);
+    if (id && reply) voice.playAgain(id, reply.text);
   };
   const retry = () => {
     stopSpeaking();
@@ -97,6 +103,7 @@ export function ChatPage({ profile }: { profile: Profile }) {
               streaming={chat.streaming}
               onSend={(text) => void sendMessage(text)}
               onRetry={retry}
+              onPlayAgain={voice.canSpeak ? playAgain : undefined}
             />
           )}
         </div>

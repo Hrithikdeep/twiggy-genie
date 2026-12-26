@@ -2,7 +2,7 @@
 // and cards for previews, orders and notices. Example prompts when it is empty.
 import { useEffect, useRef } from "react";
 import type { Cart } from "../api.js";
-import { type ChatItem, groupItems, latestPreviewInfo } from "../lib/chat-items.js";
+import { type ChatItem, groupItems, latestPreviewInfo, latestReply } from "../lib/chat-items.js";
 import { renderText } from "../lib/render-text.js";
 import { Notice } from "./Notice.js";
 import { OrderCard } from "./OrderCard.js";
@@ -28,9 +28,10 @@ type Props = {
   streaming: boolean;
   onSend: (message: string) => void;
   onRetry: () => void;
+  onPlayAgain?: () => void; // read Genie's latest reply aloud again
 };
 
-export function ChatThread({ items, cart, streaming, onSend, onRetry }: Props) {
+export function ChatThread({ items, cart, streaming, onSend, onRetry, onPlayAgain }: Props) {
   const endRef = useRef<HTMLDivElement>(null);
 
   // Keep the newest message in view.
@@ -73,6 +74,8 @@ export function ChatThread({ items, cart, streaming, onSend, onRetry }: Props) {
 
   const latest = latestPreviewInfo(items);
   const lastItem = items.at(-1);
+  // "Play again" goes on the last text bubble of Genie's newest reply.
+  const playAgainId = onPlayAgain && !streaming ? (latestReply(items)?.id ?? null) : null;
 
   return (
     <div className="chat-items">
@@ -92,6 +95,11 @@ export function ChatThread({ items, cart, streaming, onSend, onRetry }: Props) {
               <div key={item.id} className="genie-text">
                 <span className="visually-hidden">Genie said: </span>
                 {renderText(item.text)}
+                {item.id === playAgainId && (
+                  <button type="button" className="button button-secondary button-small play-again" onClick={onPlayAgain}>
+                    Play again<span className="visually-hidden"> Genie's reply</span>
+                  </button>
+                )}
               </div>
             );
           case "steps":

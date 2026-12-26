@@ -1,9 +1,11 @@
 // Voice logic with fake SpeechRecognition and speechSynthesis objects. No browser needed.
 import { describe, expect, it } from "vitest";
-import { speakableText } from "./speech-text.js";
+import { speakableText } from "../../../server/src/voice/speech-text.js";
 import {
+  BROWSER_SPEECH_RATE,
   createVoice,
   findRecognition,
+  type PlayingAudio,
   pickVoice,
   type RecognitionEvent,
   type RecognitionLike,
@@ -79,20 +81,67 @@ class FakeSynth implements SynthLike {
 
 type Utterance = UtteranceLike & { text: string };
 
-function setup(options: { recognition?: boolean; synth?: boolean } = {}) {
+// The server's audio, as the browser would play it.
+class FakeAudio implements PlayingAudio {
+  onended: (() => void) | null = null;
+  playing = false;
+  freed = false;
+  constructor(
+    public blob: Blob,
+    private blocked: boolean,
+  ) {}
+  play() {
+    if (this.blocked) return Promise.reject(new Error("NotAllowedError: play() was blocked"));
+    this.playing = true;
+    return Promise.resolve();
+  }
+  stop() {
+    this.playing = false;
+    this.freed = true;
+  }
+  end() {
+    this.playing = false;
+    this.onended?.();
+  }
+}
+
+function setup(options: { recognition?: boolean; synth?: boolean; audio?: boolean; blockPlay?: boolean } = {}) {
   const synth = new FakeSynth();
   const sent: string[] = [];
   const snapshots: VoiceSnapshot[] = [];
+  const audios: FakeAudio[] = [];
   const voice = createVoice({
     Recognition: options.recognition === false ? null : FakeRecognition,
     synth: options.synth === false ? null : synth,
-    makeUtterance: (text) => ({ text, lang: "", voice: null, onend: null, onerror: null }) as Utterance,
+    makeUtterance: (text) => ({ text, lang: "", voice: null, rate: 1, onend: null, onerror: null }) as Utterance,
     onChange: (snapshot) => snapshots.push(snapshot),
     onFinal: (text) => sent.push(text),
+    ...(options.audio
+      ? {
+          makeAudio: (blob: Blob) => {
+            const audio = new FakeAudio(blob, options.blockPlay ?? false);
+            audios.push(audio);
+            return audio;
+          },
+          audioWaitMs: 30,
+        }
+      : {}),
   });
   FakeRecognition.last = null;
-  return { voice, synth, sent, snapshots, rec: () => FakeRecognition.last! };
+  return { voice, synth, sent, snapshots, audios, rec: () => FakeRecognition.last! };
 }
+
+// A download we finish by hand, to test late audio.
+function deferredAudio() {
+  let resolve: (blob: Blob) => void = () => {};
+  let signal: AbortSignal | null = null;
+  const fetchAudio = (s: AbortSignal) => {
+    signal = s;
+    return new Promise<Blob>((r) => (resolve = r));
+  };
+  return { fetchAudio, arrive: () => resolve(new Blob(["mp3"])), signal: () => signal };
+}
+const audioOk = async () => new Blob(["mp3"]);
 
 // ---------- Clean text for speech ----------
 
@@ -274,5 +323,140 @@ describe("createVoice: never listen while speaking", () => {
     const { voice } = setup({ synth: false });
     expect(voice.speak("Hello.", "en-IN")).toBe(false);
     expect(voice.start("en-IN")).toBe(true);
+  });
+});
+
+describe("speakReply: the server's audio, with the browser voice as a fallback", () => {
+  it("plays the server's audio, and frees it when it ends", async () => {
+    const { voice, synth, audios } = setup({ audio: true });
+    expect(await voice.speakReply(audioOk, "Order placed.", "en-IN")).toBe("audio");
+    expect(audios[0].playing).toBe(true);
+    expect(voice.snapshot().speaking).toBe(true);
+    expect(synth.spoken).toEqual([]); // no browser voice on top
+    audios[0].end();
+    expect(audios[0].freed).toBe(true);
+    expect(voice.snapshot().speaking).toBe(false);
+  });
+
+  it("uses the browser voice when the server fails", async () => {
+    const { voice, synth, audios } = setup({ audio: true });
+    const failing = async () => {
+      throw new Error("503 VOICE_CREDIT_USED_UP");
+    };
+    expect(await voice.speakReply(failing, "Order placed.", "en-IN")).toBe("browser");
+    expect(audios).toEqual([]);
+    expect((synth.spoken[0] as Utterance).text).toBe("Order placed.");
+  });
+
+  it("stops waiting after audioWaitMs, uses the browser voice, and aborts the download", async () => {
+    const { voice, synth, audios } = setup({ audio: true });
+    const slow = deferredAudio();
+    const started = Date.now();
+    expect(await voice.speakReply(slow.fetchAudio, "Order placed.", "en-IN")).toBe("browser");
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(slow.signal()?.aborted).toBe(true);
+    slow.arrive(); // arrives after we gave up: never played
+    await Promise.resolve();
+    expect(audios).toEqual([]);
+    expect(synth.spoken).toHaveLength(1);
+  });
+
+  it("the real wait is 6 s in the browser (the server gives up at 5 s)", async () => {
+    const { AUDIO_WAIT_MS } = await import("./voice.js");
+    expect(AUDIO_WAIT_MS).toBe(6000);
+  });
+
+  it("when the browser blocks play(), frees the audio and uses the browser voice silently", async () => {
+    const { voice, synth, audios } = setup({ audio: true, blockPlay: true });
+    expect(await voice.speakReply(audioOk, "Order placed.", "en-IN")).toBe("browser");
+    expect(audios[0].freed).toBe(true);
+    expect(voice.snapshot().error).toBeNull(); // silently: no error shown
+    expect((synth.spoken[0] as Utterance).text).toBe("Order placed.");
+  });
+
+  it("late audio for an old reply never starts: stopped while waiting", async () => {
+    const { voice, synth, audios } = setup({ audio: true });
+    const late = deferredAudio();
+    const result = voice.speakReply(late.fetchAudio, "Shall I place the order?", "en-IN");
+    voice.stopSpeaking(); // Send, Stop, New chat, or leaving the page
+    late.arrive();
+    expect(await result).toBe("dropped");
+    expect(audios).toEqual([]);
+    expect(synth.spoken).toEqual([]);
+  });
+
+  it("late audio for an old reply never starts: a newer reply came", async () => {
+    const { voice, audios } = setup({ audio: true });
+    const old = deferredAudio();
+    const first = voice.speakReply(old.fetchAudio, "Old reply.", "en-IN");
+    const second = voice.speakReply(audioOk, "New reply.", "en-IN");
+    old.arrive();
+    expect(await first).toBe("dropped");
+    expect(await second).toBe("audio");
+    expect(audios).toHaveLength(1);
+  });
+
+  it("never listens while audio is playing: the mic stops and frees the audio first", async () => {
+    const { voice, audios, rec } = setup({ audio: true });
+    await voice.speakReply(audioOk, "Shall I place the order?", "en-IN");
+    expect(audios[0].playing).toBe(true);
+    expect(voice.start("en-IN")).toBe(true);
+    expect(audios[0].playing).toBe(false);
+    expect(audios[0].freed).toBe(true);
+    expect(rec().started).toBe(true);
+    expect(voice.snapshot().speaking).toBe(false);
+  });
+
+  it("the mic started while the audio downloads: the audio never plays", async () => {
+    const { voice, audios } = setup({ audio: true });
+    const late = deferredAudio();
+    const result = voice.speakReply(late.fetchAudio, "Shall I place the order?", "en-IN");
+    voice.start("en-IN");
+    late.arrive();
+    expect(await result).toBe("dropped");
+    expect(audios).toEqual([]);
+    expect(voice.snapshot().listening).toBe(true);
+  });
+
+  it("does not speak while the mic is on", async () => {
+    const { voice, audios } = setup({ audio: true });
+    voice.start("en-IN");
+    let asked = false;
+    const fetchAudio = async () => {
+      asked = true;
+      return new Blob(["mp3"]);
+    };
+    expect(await voice.speakReply(fetchAudio, "Order placed.", "en-IN")).toBe("skipped");
+    expect(asked).toBe(false);
+    expect(audios).toEqual([]);
+  });
+
+  it("stopSpeaking stops the audio and frees its memory", async () => {
+    const { voice, audios } = setup({ audio: true });
+    await voice.speakReply(audioOk, "A long reply.", "en-IN");
+    voice.stopSpeaking();
+    expect(audios[0].playing).toBe(false);
+    expect(audios[0].freed).toBe(true);
+    expect(voice.snapshot().speaking).toBe(false);
+  });
+});
+
+describe("the browser voice (fallback) sounds better", () => {
+  it("prefers a better quality voice of the same language", () => {
+    const voices = [
+      { lang: "en-IN", name: "Rishi" },
+      { lang: "en-IN", name: "Microsoft Neerja Online (Natural) - English (India)" },
+      { lang: "hi-IN", name: "Lekha" },
+      { lang: "hi-IN", name: "Google हिन्दी" },
+    ];
+    expect(pickVoice(voices, "en-IN")?.name).toBe("Microsoft Neerja Online (Natural) - English (India)");
+    expect(pickVoice(voices, "hi-IN")?.name).toBe("Google हिन्दी");
+  });
+
+  it("speaks a little slower than normal", () => {
+    const { voice, synth } = setup();
+    voice.speak("Order placed.", "en-IN");
+    expect(synth.spoken[0].rate).toBe(BROWSER_SPEECH_RATE);
+    expect(BROWSER_SPEECH_RATE).toBeLessThan(1);
   });
 });
