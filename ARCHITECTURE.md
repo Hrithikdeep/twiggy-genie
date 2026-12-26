@@ -230,7 +230,8 @@ push, it works through proxies, and the browser reconnects by itself.
   removed and "Rs 272" is read as "272 rupees". The Sarvam key stays on the
   server and its error messages are never passed on.
 - If Sarvam is not set up or fails, the browser's own voice reads the reply.
-- Audio is never stored.
+- Reply audio is never saved to disk or the database. A small in-memory cache
+  (up to 50 replies) serves **Play again**.
 
 ## Group orders
 
