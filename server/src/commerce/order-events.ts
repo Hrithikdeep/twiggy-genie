@@ -4,6 +4,7 @@
 // never sees a status that could still be rolled back.
 // In memory: fine for one server. Several servers would need a shared channel.
 import type { Db } from "../db/transaction.js";
+import { hasGroupListeners, publishGroup } from "../groups/group-events.js";
 import { readOrder } from "./order-read.js";
 
 export type LiveOrder = Awaited<ReturnType<typeof readOrder>>;
@@ -39,5 +40,14 @@ export async function publishOrderChanges(db: Db, changes: OrderChange[]): Promi
     if (!set || set.size === 0) continue;
     const order = await readOrder(db, userId, orderId);
     for (const listener of [...set]) listener(order);
+  }
+
+  // A group order: the group's pages (host and friends) show its status too.
+  if (changes.length > 0 && hasGroupListeners()) {
+    const groups = await db.query<{ id: string; version: number }>(
+      `SELECT g.id, g.version FROM orders o JOIN group_orders g ON g.id = o.group_id WHERE o.id = ANY ($1::uuid[])`,
+      [changes.map((change) => change.orderId)],
+    );
+    for (const group of groups.rows) publishGroup(group.id, group.version);
   }
 }

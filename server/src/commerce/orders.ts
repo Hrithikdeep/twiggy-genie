@@ -7,7 +7,7 @@ import { safeName } from "../guardrails/sanitize.js";
 import { HttpError } from "../http/errors.js";
 import { lockCart } from "./cart.js";
 import { travelMinutesBetween } from "./eta.js";
-import { getUserRules, requireUserLocation } from "./location.js";
+import { getUserRules, requireUserLocation, type UserLocation } from "./location.js";
 import { isUuid, type PlaceOrderInput, type PreviewInput } from "./schemas.js";
 import { publishOrderChanges } from "./order-events.js";
 import { CANCELLABLE, orderNotFound, readOrder } from "./order-read.js";
@@ -52,6 +52,165 @@ function assertCartSafe(lines: CartLine[], rules: SafetyRules): void {
   }
 }
 
+// ---------- Shared by cart orders and group orders (groups/) ----------
+// One copy of each check, so a group order can never skip one.
+
+// The restaurant must be open and in the user's delivery city.
+export async function restaurantForPreview(client: pg.PoolClient, restaurantId: string, user: UserLocation) {
+  const result = await client.query<{ id: string; name: string; city: string; is_open: boolean; lat: number; lng: number }>(
+    "SELECT id, name, city, is_open, lat, lng FROM restaurants WHERE id = $1",
+    [restaurantId],
+  );
+  const restaurant = result.rows[0];
+  const restaurantName = safeName(restaurant.name);
+  if (!restaurant.is_open) {
+    throw new HttpError(409, `${restaurantName} is closed right now. Choose another restaurant.`, "RESTAURANT_CLOSED");
+  }
+  if (restaurant.city !== user.city) {
+    throw new HttpError(
+      400,
+      `${restaurantName} is in ${restaurant.city}, but your delivery city is ${user.city}. Choose a restaurant in ${user.city}.`,
+      "WRONG_CITY",
+    );
+  }
+  return { ...restaurant, name: restaurantName };
+}
+
+// Saves a preview (the confirmation id). It lasts PREVIEW_MINUTES. The address
+// comes only from the profile. version = the cart's or the group's version now.
+export async function insertPreview(
+  client: pg.PoolClient,
+  values: {
+    userId: number;
+    cartId: number | null;
+    groupId: string | null;
+    version: number;
+    restaurantId: string;
+    total: number;
+    user: UserLocation;
+    prepMinutes: number;
+    travelMinutes: number;
+  },
+): Promise<{ id: string; expires_at: Date }> {
+  const { user } = values;
+  const inserted = await client.query<{ id: string; expires_at: Date }>(
+    `INSERT INTO order_previews
+       (user_id, cart_id, group_id, cart_version, restaurant_id, total,
+        delivery_address, delivery_lat, delivery_lng, prep_minutes, travel_minutes, expires_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now() + make_interval(mins => $12))
+     RETURNING id, expires_at`,
+    [
+      values.userId, values.cartId, values.groupId, values.version, values.restaurantId, values.total,
+      user.address, user.lat, user.lng, values.prepMinutes, values.travelMinutes, PREVIEW_MINUTES,
+    ],
+  );
+  return inserted.rows[0];
+}
+
+type LockedPreview = {
+  id: string;
+  cart_version: number;
+  restaurant_id: string;
+  total: number;
+  asked_before: boolean;
+};
+
+// Locks the preview until the transaction ends, so two place requests run one
+// after the other. "AND user_id" means another user's preview simply isn't
+// found. groupId null = a cart preview; a group's id = that group's preview.
+// So a group preview is never found by the cart's place order, and the other
+// way round. Stops if it was already used or has expired.
+export async function lockPreview(
+  client: pg.PoolClient,
+  previewId: string,
+  userId: number,
+  groupId: string | null,
+): Promise<LockedPreview> {
+  const result = await client.query<LockedPreview & { used: boolean; expired: boolean }>(
+    `SELECT id, cart_version, restaurant_id, total,
+            used_at IS NOT NULL AS used, expires_at <= now() AS expired,
+            high_value_asked_at IS NOT NULL AS asked_before
+     FROM order_previews
+     WHERE id = $1 AND user_id = $2 AND group_id IS NOT DISTINCT FROM $3
+     FOR UPDATE`,
+    [previewId, userId, groupId],
+  );
+  const preview = result.rows[0];
+  if (!preview) throw previewNotFound();
+  if (preview.used) {
+    throw new HttpError(409, "This preview was already used to place an order.", "PREVIEW_ALREADY_USED");
+  }
+  if (preview.expired) {
+    throw new HttpError(410, `This preview has expired (they last ${PREVIEW_MINUTES} minutes). Create a new preview.`, "PREVIEW_EXPIRED");
+  }
+  return preview;
+}
+
+// The restaurant may have closed since the preview.
+export async function assertStillOpen(client: pg.PoolClient, restaurantId: string): Promise<void> {
+  const restaurant = await client.query<{ name: string; is_open: boolean }>(
+    "SELECT name, is_open FROM restaurants WHERE id = $1",
+    [restaurantId],
+  );
+  if (!restaurant.rows[0].is_open) {
+    throw new HttpError(409, `${safeName(restaurant.rows[0].name)} has closed since the preview.`, "RESTAURANT_CLOSED");
+  }
+}
+
+// A high total needs a second yes. Returns what to ask, or null to go on.
+export async function secondConfirmation(
+  client: pg.PoolClient,
+  preview: LockedPreview,
+  reasons: string[],
+  confirmAgain: boolean | undefined,
+): Promise<AskAgain | null> {
+  if (reasons.length === 0) return null;
+  if (!preview.asked_before) {
+    // First call: remember that we asked, and stop. confirm_again on this
+    // first call is ignored on purpose, so it can't skip the question.
+    await client.query("UPDATE order_previews SET high_value_asked_at = now() WHERE id = $1", [preview.id]);
+    return { total: preview.total, reasons };
+  }
+  if (!confirmAgain) return { total: preview.total, reasons };
+  return null; // asked before, and the user confirmed again: go on
+}
+
+// Claims the preview (it can never be used again) and creates the order with
+// exactly what the user confirmed in the preview, including the address.
+// The caller adds the order's items.
+export async function claimPreviewAndCreateOrder(
+  client: pg.PoolClient,
+  previewId: string,
+  groupId: string | null,
+): Promise<string> {
+  await client.query("UPDATE order_previews SET used_at = now() WHERE id = $1", [previewId]);
+  const order = await client.query<{ id: string }>(
+    `INSERT INTO orders
+       (user_id, restaurant_id, preview_id, total,
+        delivery_address, delivery_lat, delivery_lng, prep_minutes, travel_minutes, group_id)
+     SELECT user_id, restaurant_id, id, total,
+            delivery_address, delivery_lat, delivery_lng, prep_minutes, travel_minutes, $2
+     FROM order_previews WHERE id = $1
+     RETURNING id`,
+    [previewId, groupId],
+  );
+  const orderId = order.rows[0].id;
+  // now() is the transaction's start time, the same as orders.created_at.
+  await client.query("INSERT INTO order_status_history (order_id, status) VALUES ($1, 'PLACED')", [orderId]);
+  return orderId;
+}
+
+// Thrown only AFTER the commit, so high_value_asked_at stays saved.
+export function askAgainError(askAgain: AskAgain): HttpError {
+  return new HttpError(
+    409,
+    `Please confirm again: ${askAgain.reasons.join(" ")} ` +
+      "Ask the user to confirm this total, then place the order again with confirm_again: true.",
+    "EXTRA_CONFIRMATION_REQUIRED",
+    { total: askAgain.total, reasons: askAgain.reasons },
+  );
+}
+
 // ---------- Preview ----------
 
 export async function createPreview(pool: pg.Pool, userId: number, input: PreviewInput) {
@@ -65,23 +224,7 @@ export async function createPreview(pool: pg.Pool, userId: number, input: Previe
       throw new HttpError(400, "Your cart is empty. Add dishes before asking for a preview.", "CART_EMPTY");
     }
 
-    const restaurantResult = await client.query<{ id: string; name: string; city: string; is_open: boolean; lat: number; lng: number }>(
-      "SELECT id, name, city, is_open, lat, lng FROM restaurants WHERE id = $1",
-      [cart.restaurant_id],
-    );
-    const restaurant = restaurantResult.rows[0];
-    const restaurantName = safeName(restaurant.name);
-    if (!restaurant.is_open) {
-      throw new HttpError(409, `${restaurantName} is closed right now. Choose another restaurant.`, "RESTAURANT_CLOSED");
-    }
-    if (restaurant.city !== user.city) {
-      throw new HttpError(
-        400,
-        `${restaurantName} is in ${restaurant.city}, but your delivery city is ${user.city}. Choose a restaurant in ${user.city}.`,
-        "WRONG_CITY",
-      );
-    }
-
+    const restaurant = await restaurantForPreview(client, cart.restaurant_id, user);
     assertCartSafe(lines, rules);
 
     const total = totalOf(lines);
@@ -91,22 +234,22 @@ export async function createPreview(pool: pg.Pool, userId: number, input: Previe
     const prepMinutes = Math.max(...lines.map((line) => line.prep_minutes));
     const travelMinutes = travelMinutesBetween(restaurant, user);
 
-    const inserted = await client.query<{ id: string; expires_at: Date }>(
-      `INSERT INTO order_previews
-         (user_id, cart_id, cart_version, restaurant_id, total,
-          delivery_address, delivery_lat, delivery_lng, prep_minutes, travel_minutes, expires_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now() + make_interval(mins => $11))
-       RETURNING id, expires_at`,
-      [
-        userId, cart.id, cart.version, restaurant.id, total,
-        user.address, user.lat, user.lng, prepMinutes, travelMinutes, PREVIEW_MINUTES,
-      ],
-    );
+    const inserted = await insertPreview(client, {
+      userId,
+      cartId: cart.id,
+      groupId: null,
+      version: cart.version,
+      restaurantId: restaurant.id,
+      total,
+      user,
+      prepMinutes,
+      travelMinutes,
+    });
 
     return {
-      preview_id: inserted.rows[0].id,
-      expires_at: inserted.rows[0].expires_at,
-      restaurant: { id: restaurant.id, name: restaurantName },
+      preview_id: inserted.id,
+      expires_at: inserted.expires_at,
+      restaurant: { id: restaurant.id, name: restaurant.name },
       items: lines.map((line) => ({
         dish_id: line.dish_id,
         name: safeName(line.name),
@@ -130,11 +273,12 @@ export async function createPreview(pool: pg.Pool, userId: number, input: Previe
 
 // ---------- Place order ----------
 
-const previewNotFound = () =>
+export const previewNotFound = () =>
   new HttpError(404, "No order preview with this id. Create a new preview.", "PREVIEW_NOT_FOUND");
 
 // What the transaction decided: an order was made, or the user must confirm again.
-type PlaceResult = { orderId: string } | { askAgain: { total: number; reasons: string[] } };
+type AskAgain = { total: number; reasons: string[] };
+export type PlaceResult = { orderId: string } | { askAgain: AskAgain };
 
 export async function placeOrder(pool: pg.Pool, userId: number, input: PlaceOrderInput) {
   // Same error for a badly formed id, an unknown id and another user's id.
@@ -143,44 +287,11 @@ export async function placeOrder(pool: pg.Pool, userId: number, input: PlaceOrde
   const result = await withTransaction(pool, async (client): Promise<PlaceResult> => {
     const cart = await lockCart(client, userId);
 
-    // Lock the preview too. "AND user_id" means another user's preview
-    // simply isn't found, so it looks exactly like an unknown id.
-    const previewResult = await client.query<{
-      id: string;
-      cart_version: number;
-      restaurant_id: string;
-      total: number;
-      used: boolean;
-      expired: boolean;
-      asked_before: boolean;
-    }>(
-      `SELECT id, cart_version, restaurant_id, total,
-              used_at IS NOT NULL AS used, expires_at <= now() AS expired,
-              high_value_asked_at IS NOT NULL AS asked_before
-       FROM order_previews
-       WHERE id = $1 AND user_id = $2
-       FOR UPDATE`,
-      [input.preview_id, userId],
-    );
-    const preview = previewResult.rows[0];
-    if (!preview) throw previewNotFound();
-    if (preview.used) {
-      throw new HttpError(409, "This preview was already used to place an order.", "PREVIEW_ALREADY_USED");
-    }
-    if (preview.expired) {
-      throw new HttpError(410, `This preview has expired (they last ${PREVIEW_MINUTES} minutes). Create a new preview.`, "PREVIEW_EXPIRED");
-    }
+    const preview = await lockPreview(client, input.preview_id, userId, null);
     if (cart.version !== preview.cart_version) {
       throw new HttpError(409, "Your cart changed after this preview. Create a new preview and confirm again.", "CART_CHANGED");
     }
-
-    const restaurant = await client.query<{ name: string; is_open: boolean }>(
-      "SELECT name, is_open FROM restaurants WHERE id = $1",
-      [preview.restaurant_id],
-    );
-    if (!restaurant.rows[0].is_open) {
-      throw new HttpError(409, `${safeName(restaurant.rows[0].name)} has closed since the preview.`, "RESTAURANT_CLOSED");
-    }
+    await assertStillOpen(client, preview.restaurant_id);
 
     const lines = await cartLines(client, cart.id);
     if (totalOf(lines) !== preview.total) {
@@ -192,36 +303,15 @@ export async function placeOrder(pool: pg.Pool, userId: number, input: PlaceOrde
     assertCartSafe(lines, rules);
 
     // High total: the user must confirm a second time.
-    const reasons = extraConfirmationReasons(preview.total, rules.defaultBudget);
-    if (reasons.length > 0) {
-      if (!preview.asked_before) {
-        // First call: remember that we asked, and stop. confirm_again on this
-        // first call is ignored on purpose, so it can't skip the question.
-        await client.query("UPDATE order_previews SET high_value_asked_at = now() WHERE id = $1", [preview.id]);
-        return { askAgain: { total: preview.total, reasons } };
-      }
-      if (!input.confirm_again) {
-        return { askAgain: { total: preview.total, reasons } };
-      }
-      // Asked before, and the user confirmed again: go on.
-    }
-
-    // Claim the preview: it can never be used again.
-    await client.query("UPDATE order_previews SET used_at = now() WHERE id = $1", [preview.id]);
-
-    // The order copies exactly what the user confirmed in the preview,
-    // including the address, which came from the profile.
-    const order = await client.query<{ id: string }>(
-      `INSERT INTO orders
-         (user_id, restaurant_id, preview_id, total,
-          delivery_address, delivery_lat, delivery_lng, prep_minutes, travel_minutes)
-       SELECT user_id, restaurant_id, id, total,
-              delivery_address, delivery_lat, delivery_lng, prep_minutes, travel_minutes
-       FROM order_previews WHERE id = $1
-       RETURNING id`,
-      [preview.id],
+    const askAgain = await secondConfirmation(
+      client,
+      preview,
+      extraConfirmationReasons(preview.total, rules.defaultBudget),
+      input.confirm_again,
     );
-    const newOrderId = order.rows[0].id;
+    if (askAgain) return { askAgain };
+
+    const newOrderId = await claimPreviewAndCreateOrder(client, preview.id, null);
 
     // Dish name and price as they are right now, kept with the order forever.
     await client.query(
@@ -231,9 +321,6 @@ export async function placeOrder(pool: pg.Pool, userId: number, input: PlaceOrde
        WHERE ci.cart_id = $2`,
       [newOrderId, cart.id],
     );
-    // now() is the transaction's start time, the same as orders.created_at.
-    await client.query("INSERT INTO order_status_history (order_id, status) VALUES ($1, 'PLACED')", [newOrderId]);
-
     // Empty the cart.
     await client.query("DELETE FROM cart_items WHERE cart_id = $1", [cart.id]);
     await client.query(
@@ -245,15 +332,7 @@ export async function placeOrder(pool: pg.Pool, userId: number, input: PlaceOrde
 
   // Thrown only AFTER the commit, so high_value_asked_at stays saved.
   // (Throwing inside the transaction would roll it back.)
-  if ("askAgain" in result) {
-    throw new HttpError(
-      409,
-      `Please confirm again: ${result.askAgain.reasons.join(" ")} ` +
-        "Ask the user to confirm this total, then place the order again with confirm_again: true.",
-      "EXTRA_CONFIRMATION_REQUIRED",
-      { total: result.askAgain.total, reasons: result.askAgain.reasons },
-    );
-  }
+  if ("askAgain" in result) throw askAgainError(result.askAgain);
 
   ensureSimulatorRunning(pool); // there is now at least one active order
   return readOrder(pool, userId, result.orderId);

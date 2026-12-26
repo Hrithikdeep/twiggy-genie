@@ -108,6 +108,11 @@ describe("Genie system prompt", () => {
     expect(prompt).toContain("In a new chat you may also call get_my_usual once and offer the usual as one more idea, only if available is true. Never add it unless asked.");
   });
 
+  it("a group order request points to the Group order page, with no new tool", () => {
+    expect(prompt).toContain("Group orders (friends adding dishes from a shared link) are not made in chat.");
+    expect(prompt).toContain("give its link: [Group order](#/group).");
+  });
+
   it('"something nice" still gets exactly one question', () => {
     expect(prompt).toContain('Ask exactly one short question only when there is no clue at all ("something nice")');
   });

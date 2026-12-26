@@ -3,9 +3,11 @@ import { useCallback, useEffect, useState } from "react";
 import { api, ApiError, friendlyMessage, type Profile, setUnauthorizedHandler } from "./api.js";
 import { Header } from "./components/Header.js";
 import { ErrorState, Loading } from "./components/States.js";
-import { useRoute } from "./lib/route.js";
+import { joinTokenFromHash, useRoute } from "./lib/route.js";
 import { ChatPage } from "./pages/ChatPage.js";
 import { ConnectPage } from "./pages/ConnectPage.js";
+import { GroupPage } from "./pages/GroupPage.js";
+import { JoinPage } from "./pages/JoinPage.js";
 import { LandingPage } from "./pages/LandingPage.js";
 import { OrdersPage } from "./pages/OrdersPage.js";
 import { ProfilePage } from "./pages/ProfilePage.js";
@@ -51,6 +53,9 @@ export function App() {
     }
   }
 
+  // A friend's group link works without an account, so it comes before login.
+  if (route === "join") return <JoinPage token={joinTokenFromHash(window.location.hash)} />;
+
   if (loadError) return <ErrorState message={loadError} onRetry={loadSession} />;
   if (session === "loading") return <Loading label="Opening Twiggy Genie" />;
   if (session === null) {
@@ -69,12 +74,14 @@ export function App() {
   const profileComplete = session.city !== null && session.diet !== null;
 
   let page;
-  if (route === "profile" || (route === "chat" && !profileComplete)) {
+  if (route === "profile" || ((route === "chat" || route === "group") && !profileComplete)) {
     page = <ProfilePage profile={session} mustComplete={!profileComplete} onSaved={setSession} />;
   } else if (route === "orders") {
     page = <OrdersPage />;
   } else if (route === "connect") {
     page = <ConnectPage />;
+  } else if (route === "group") {
+    page = <GroupPage />;
   } else {
     page = <ChatPage profile={session} />;
   }

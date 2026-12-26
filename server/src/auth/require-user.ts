@@ -7,7 +7,7 @@ export const SESSION_COOKIE = "tg_session";
 
 // Reads one cookie from the "Cookie" header ("a=1; tg_session=xyz").
 // Our tokens are base64url, so they need no decoding.
-function readCookie(header: string | undefined, name: string): string | null {
+export function readCookie(header: string | undefined, name: string): string | null {
   if (!header) return null;
   for (const part of header.split(";")) {
     const [key, ...rest] = part.trim().split("=");

@@ -1,12 +1,21 @@
-// Renders Genie's text safely: **bold**, `code`, "- " / "1. " lists and line
-// breaks. Everything else stays plain text. We build React elements (never
+// Renders Genie's text safely: **bold**, `code`, links to pages of this app
+// only ([Group order](#/group)), "- " / "1. " lists and line breaks. Everything else stays plain text. We build React elements (never
 // innerHTML), so any HTML in the text is shown as text, not run.
 import { Fragment, type ReactNode } from "react";
 
 // "**Paneer** costs `Rs 249`" -> ["", <strong>Paneer</strong>, " costs ", <code>Rs 249</code>]
 function renderInline(text: string, keyPrefix: string): ReactNode[] {
-  return text.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/g).map((piece, i) => {
+  return text.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`|\[[^\]\n]+\]\(#\/[a-z]+\))/g).map((piece, i) => {
     const key = `${keyPrefix}-${i}`;
+    // Only "#/word" targets: a page of this app, never another website.
+    const link = piece.match(/^\[([^\]\n]+)\]\((#\/[a-z]+)\)$/);
+    if (link) {
+      return (
+        <a key={key} href={link[2]}>
+          {link[1]}
+        </a>
+      );
+    }
     if (piece.startsWith("**") && piece.endsWith("**") && piece.length > 4) {
       return <strong key={key}>{piece.slice(2, -2)}</strong>;
     }

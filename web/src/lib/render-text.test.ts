@@ -7,6 +7,12 @@ import { renderText } from "./render-text.js";
 const html = (text: string) => renderToStaticMarkup(createElement(Fragment, null, renderText(text)));
 
 describe("renderText", () => {
+  it("links only to pages of this app; any other link stays plain text", () => {
+    expect(html("Go to [Group order](#/group).")).toBe('<p>Go to <a href="#/group">Group order</a>.</p>');
+    expect(html("[click](https://evil.example)")).toBe("<p>[click](https://evil.example)</p>");
+    expect(html("[x](javascript:alert(1))")).toBe("<p>[x](javascript:alert(1))</p>");
+  });
+
   it("renders bold and inline code", () => {
     expect(html("**Paneer Roll** costs `Rs 249`")).toBe("<p><strong>Paneer Roll</strong> costs <code>Rs 249</code></p>");
   });

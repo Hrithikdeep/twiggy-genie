@@ -11,6 +11,7 @@ import { mcpRoute } from "./mcp/index.js";
 import { profileRoutes } from "./profile/routes.js";
 import type { SuggestOptions } from "./suggest/suggest.js";
 import { suggestRoutes } from "./suggest/routes.js";
+import { type GroupOptions, groupRoutes } from "./groups/routes.js";
 import { usualRoutes } from "./usual/routes.js";
 import { type VoiceOptions, voiceRoutes } from "./voice/routes.js";
 
@@ -31,6 +32,8 @@ export type AppOptions = {
   suggest?: SuggestOptions;
   // Live order events: heartbeat and the open-stream limit. Tests make them small.
   events?: EventOptions;
+  // Group orders: rate limits and live streams. Tests make them small.
+  groups?: GroupOptions;
 };
 
 // createApp builds the Express app without starting it.
@@ -60,6 +63,7 @@ export function createApp(pool: pg.Pool, options: AppOptions = {}) {
   app.use("/api", voiceRoutes(pool, options.voice));
   app.use("/api", suggestRoutes(pool, options.suggest));
   app.use("/api", usualRoutes(pool));
+  app.use("/api", groupRoutes(pool, options.groups));
 
   // MCP for AI assistants (Claude Desktop, Cursor...). Bearer token only.
   app.all("/mcp", mcpRoute(pool, options.suggest));

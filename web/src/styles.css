@@ -1643,3 +1643,105 @@ textarea {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- Group order ---------- */
+.card-title {
+  margin: 0 0 var(--s-3);
+  font-size: var(--fs-3);
+}
+.group-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  max-width: 720px;
+}
+.group-link {
+  display: flex;
+  gap: var(--s-2);
+  flex-wrap: wrap;
+}
+.group-link input {
+  flex: 1 1 220px;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: var(--fs-1);
+}
+.group-person + .group-person {
+  border-top: 1px solid var(--border);
+  padding-top: var(--s-3);
+  margin-top: var(--s-3);
+}
+.group-person-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-1);
+}
+.group-person-head .link-button {
+  margin-left: auto;
+}
+.group-person .line-items {
+  margin: var(--s-2) 0;
+}
+.group-subtotal {
+  text-align: right;
+  margin: 0;
+}
+.group-item-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.group-total {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+  margin: var(--s-4) 0 0;
+}
+.group-menu {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.group-menu li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  padding: var(--s-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+.group-menu-blocked .group-menu-name {
+  color: var(--muted);
+}
+.group-menu-why {
+  grid-column: 1 / -1;
+  color: var(--danger);
+}
+.join-page {
+  max-width: 560px;
+  margin: 0 auto;
+}
+.join-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-bottom: var(--s-4);
+}
+.group-preview .facts dd {
+  overflow-wrap: anywhere;
+}
+/* Small phones (375px): one column, buttons stay tappable. */
+@media (max-width: 520px) {
+  .group-menu li {
+    grid-template-columns: 1fr auto;
+  }
+  .group-menu li .button {
+    grid-column: 2;
+  }
+  .line-items li {
+    flex-wrap: wrap;
+  }
+}

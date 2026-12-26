@@ -1,4 +1,5 @@
-// "Your usual", from the user's OWN past orders. Cancelled orders never count.
+// "Your usual", from the user's OWN past orders. Cancelled orders never count,
+// and group orders never count (friends' dishes are not the user's taste).
 //   usual      = a dish ordered at least twice: the most often, then the most recent.
 //   last_order = no dish twice yet: the newest order, all its items. Not a usual.
 //   none       = no past orders.
@@ -45,7 +46,7 @@ export async function getMyUsual(db: Db, userId: number, chat: ChatRules = {}) {
   const counts = await db.query<{ dish_id: string; times: number; last_at: string }>(
     `SELECT oi.dish_id, count(*)::int AS times, max(o.created_at) AS last_at
      FROM orders o JOIN order_items oi ON oi.order_id = o.id
-     WHERE o.user_id = $1 AND o.status <> 'CANCELLED'
+     WHERE o.user_id = $1 AND o.status <> 'CANCELLED' AND o.group_id IS NULL
      GROUP BY oi.dish_id
      ORDER BY times DESC, last_at DESC, oi.dish_id
      LIMIT 1`,
@@ -62,7 +63,7 @@ export async function getMyUsual(db: Db, userId: number, chat: ChatRules = {}) {
     // The newest order with this dish, for the quantity the user usually takes.
     const newest = await db.query<{ id: string }>(
       `SELECT o.id FROM orders o JOIN order_items oi ON oi.order_id = o.id
-       WHERE o.user_id = $1 AND o.status <> 'CANCELLED' AND oi.dish_id = $2
+       WHERE o.user_id = $1 AND o.status <> 'CANCELLED' AND o.group_id IS NULL AND oi.dish_id = $2
        ORDER BY o.created_at DESC LIMIT 1`,
       [userId, top.dish_id],
     );
@@ -71,7 +72,7 @@ export async function getMyUsual(db: Db, userId: number, chat: ChatRules = {}) {
     lastOrderedAt = top.last_at;
   } else {
     const last = await db.query<{ id: string; created_at: string }>(
-      `SELECT id, created_at FROM orders WHERE user_id = $1 AND status <> 'CANCELLED'
+      `SELECT id, created_at FROM orders WHERE user_id = $1 AND status <> 'CANCELLED' AND group_id IS NULL
        ORDER BY created_at DESC LIMIT 1`,
       [userId],
     );

@@ -3,6 +3,7 @@ import type { Route } from "../lib/route.js";
 
 const LINKS: { route: Route; label: string }[] = [
   { route: "chat", label: "Chat" },
+  { route: "group", label: "Group order" },
   { route: "orders", label: "Orders" },
   { route: "profile", label: "Profile" },
   { route: "connect", label: "Connect" },
