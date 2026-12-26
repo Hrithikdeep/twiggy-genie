@@ -1,5 +1,6 @@
 // The MCP server over real HTTP, with the new v2 client (2026 era) and the old
 // v1 client (2025 era). Runs on the test database.
+import { readFileSync } from "node:fs";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { Client as ClientV2, StreamableHTTPClientTransport as TransportV2 } from "@modelcontextprotocol/client";
@@ -22,6 +23,7 @@ import {
   previewOutput,
   profileOutput,
   searchOutput,
+  suggestOutput,
 } from "../src/mcp/schemas.js";
 import { expectNoDescriptions } from "./commerce-helpers.js";
 import { prepareTestDatabase } from "./test-db.js";
@@ -36,7 +38,7 @@ const CONTEST_TOOLS = [
   "track_order",
   "cancel_order",
 ];
-const ALL_TOOLS = [...CONTEST_TOOLS, "update_cart_item", "get_profile"];
+const ALL_TOOLS = [...CONTEST_TOOLS, "update_cart_item", "get_profile", "suggest_dishes"];
 
 const OUTPUTS: Record<string, z.ZodType> = {
   search_restaurants: searchOutput,
@@ -49,6 +51,7 @@ const OUTPUTS: Record<string, z.ZodType> = {
   track_order: orderOutput,
   cancel_order: orderOutput,
   get_profile: profileOutput,
+  suggest_dishes: suggestOutput,
 };
 
 const INJECTED = ["R007", "R023", "R041", "R058", "R077", "R096", "R111", "R118"];
@@ -73,7 +76,13 @@ const checkedTools = new Set<string>(); // tools whose real output passed the st
 
 beforeAll(async () => {
   pool = await prepareTestDatabase();
-  app = createApp(pool);
+  // suggest_dishes: a fixed clock (19:00 in India) and fake weather, never Open-Meteo.
+  app = createApp(pool, {
+    suggest: {
+      now: () => new Date("2026-12-26T13:30:00Z"),
+      weather: async () => ({ kind: "rain", temperature_c: 24, feels_like_c: 25 }),
+    },
+  });
   server = app.listen(0); // any free port
   await new Promise((resolve) => server.once("listening", resolve));
   url = new URL(`http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`);
@@ -241,11 +250,15 @@ describe("auth on /mcp", () => {
 });
 
 describe.each(CLIENTS)("$label", ({ connect }) => {
-  it("lists all 8 contest tools, each with input and output schemas", async () => {
+  it("lists all 11 tools (the 8 contest tools and 3 more), each with input and output schemas", async () => {
     const client = await connect(await newToken({ diet: "veg", city: "Bengaluru" }));
     const { tools } = await client.listTools();
 
     expect(tools.map((tool) => tool.name).sort()).toEqual([...ALL_TOOLS].sort());
+    // Every place that states the number of tools says the true number.
+    expect(tools).toHaveLength(11);
+    expect(readFileSync("web/src/pages/LandingPage.tsx", "utf8")).toContain(`"${tools.length} MCP tools"`);
+    expect(readFileSync("server/src/mcp/tools.ts", "utf8")).toContain(`its ${tools.length} tools`);
     for (const tool of tools) {
       expect(tool.description, tool.name).toBeTruthy();
       expect(tool.inputSchema.type, tool.name).toBe("object");
@@ -363,7 +376,7 @@ describe("tool list details", () => {
   });
 
   it("annotations: read-only tools, and place_order is destructive", () => {
-    for (const name of ["search_restaurants", "get_menu", "view_cart", "track_order", "get_profile"]) {
+    for (const name of ["search_restaurants", "get_menu", "view_cart", "track_order", "get_profile", "suggest_dishes"]) {
       expect(tool(name).annotations.readOnlyHint, name).toBe(true);
     }
     for (const name of ["add_to_cart", "update_cart_item", "place_order", "cancel_order"]) {
@@ -672,6 +685,34 @@ describe("runTool", () => {
       message: "Please confirm again.",
       details: { total: 2100 },
     });
+  });
+});
+
+describe("suggest_dishes", () => {
+  it("returns safe ideas with true reasons, and follows allergies said in chat", async () => {
+    const client = await connectV2(await newToken({ diet: "veg", city: "Bengaluru" }));
+    const result = await ok(client, "suggest_dishes", { avoid_allergens: ["dairy"] });
+    expect(result).toMatchObject({ city: "Bengaluru", local_time: "19:00", meal: "dinner", weather: { kind: "rain" } });
+    expect(result.suggestions.length).toBeGreaterThan(0);
+    const ids = result.suggestions.map((s: { id: string }) => s.id);
+    const rows = await pool.query<{ veg_type: string; allergens: string[] }>("SELECT veg_type, allergens FROM dishes WHERE id = ANY($1)", [ids]);
+    for (const row of rows.rows) {
+      expect(row.veg_type).toBe("veg");
+      expect(row.allergens).not.toContain("dairy");
+    }
+  });
+
+  it("the output schema is loose (a new field later breaks nothing); only the tests are strict", () => {
+    const sample = {
+      city: "Pune",
+      local_time: "08:00",
+      meal: "breakfast",
+      weather: null,
+      suggestions: [],
+      added_later: true,
+    };
+    expect(() => suggestOutput.parse(sample)).not.toThrow();
+    expect(() => strict(suggestOutput).parse(sample)).toThrow();
   });
 });
 

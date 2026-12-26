@@ -4,9 +4,11 @@ import { useEffect, useRef } from "react";
 import type { Cart } from "../api.js";
 import { type ChatItem, groupItems, latestPreviewInfo, latestReply } from "../lib/chat-items.js";
 import { renderText } from "../lib/render-text.js";
+import { greetingFor } from "../lib/suggestions.js";
 import { Notice } from "./Notice.js";
 import { OrderCard } from "./OrderCard.js";
 import { PreviewCard } from "./PreviewCard.js";
+import { SuggestionCards } from "./SuggestionCards.js";
 import { ToolSteps } from "./ToolStep.js";
 
 const EXAMPLE_PROMPTS = [
@@ -42,7 +44,7 @@ export function ChatThread({ items, cart, streaming, onSend, onRetry, onPlayAgai
   if (items.length === 0) {
     return (
       <div className="chat-empty">
-        <h2>What would you like to eat?</h2>
+        <h2>{greetingFor(new Date())}. What would you like to eat?</h2>
         <p className="muted">Say it the way you would tell a friend. Genie finds it and fills your cart.</p>
         <ol className="how-steps">
           {HOW_IT_WORKS.map((step, index) => (
@@ -57,6 +59,7 @@ export function ChatThread({ items, cart, streaming, onSend, onRetry, onPlayAgai
             </li>
           ))}
         </ol>
+        <SuggestionCards onSend={onSend} disabled={streaming} />
         <h3 className="section-label">Try one</h3>
         <ul className="example-prompts">
           {EXAMPLE_PROMPTS.map((prompt) => (

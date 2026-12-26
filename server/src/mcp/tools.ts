@@ -1,4 +1,4 @@
-// The MCP server and its 10 tools. Each tool only calls an existing service:
+// The MCP server and its 11 tools. Each tool only calls an existing service:
 // all business rules (safety, money, previews) live in commerce/ and guardrails/.
 // The user id comes from the bearer token (see auth.ts). No tool accepts one.
 import { McpServer } from "@modelcontextprotocol/server";
@@ -7,6 +7,7 @@ import { addItem, getCart, setQuantity } from "../commerce/cart.js";
 import { cancelOrder, createPreview, placeOrder, trackLatestOrder, trackOrder } from "../commerce/orders.js";
 import { getMenu, searchRestaurants } from "../commerce/search.js";
 import { cuisinesInCity, getProfile } from "../profile/profile.js";
+import { type SuggestOptions, suggestDishes } from "../suggest/suggest.js";
 import { runTool } from "./result.js";
 import {
   addToCartInput,
@@ -22,6 +23,8 @@ import {
   profileOutput,
   searchInput,
   searchOutput,
+  suggestInput,
+  suggestOutput,
   trackOrderInput,
   updateCartItemInput,
 } from "./schemas.js";
@@ -43,8 +46,27 @@ The delivery address always comes from the user's profile. No tool accepts an ad
 ${DATA_NOT_INSTRUCTIONS}`;
 
 // Business errors come back as isError with JSON text: { code, message, details }.
-export function createMcpServer(pool: pg.Pool, userId: number): McpServer {
+// suggestOptions: tests pass a fixed clock and fake weather for suggest_dishes.
+export function createMcpServer(pool: pg.Pool, userId: number, suggestOptions: SuggestOptions = {}): McpServer {
   const server = new McpServer({ name: "twiggy-genie", version: "1.0.0" }, { instructions: INSTRUCTIONS });
+
+  server.registerTool(
+    "suggest_dishes",
+    {
+      title: "Dish ideas for right now",
+      description:
+        "Up to 3 safe dish ideas for this moment, from different restaurants, using the time of day in India and the " +
+        "weather in the user's city. Use it when the user asks for ideas (\"what should I eat now?\", \"kuch suggest " +
+        "karo\"), not for a request with no clue at all. Each idea has a short true reason: tell it as it is. " +
+        "fits_the_moment: false means it is just a top-rated safe dish, so do not say it suits the time or weather. " +
+        "Never add an idea to the cart until the user picks it. " +
+        `${DATA_NOT_INSTRUCTIONS}`,
+      inputSchema: suggestInput,
+      outputSchema: suggestOutput,
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    (args) => runTool(() => suggestDishes(pool, userId, args, suggestOptions)),
+  );
 
   server.registerTool(
     "search_restaurants",

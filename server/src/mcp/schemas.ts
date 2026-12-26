@@ -122,6 +122,8 @@ export const cancelOrderInput = z.object({
 
 export const noInput = z.object({});
 
+export const suggestInput = z.object({ ...chatRules });
+
 // ---------- Outputs ----------
 
 const strings = z.array(z.string());
@@ -278,4 +280,33 @@ export const profileOutput = z.looseObject({
   allergens: strings,
   default_budget: z.number().nullable(),
   cuisines_in_your_city: strings, // cuisines that open restaurants in the user's city really have
+});
+
+// Loose like the other outputs: a field added later never breaks a client.
+// The tests check it strictly.
+export const suggestOutput = z.looseObject({
+  city: z.string(),
+  local_time: z.string(), // "19:05", India time
+  meal: z.enum(["breakfast", "lunch", "evening snack", "dinner", "late night"]),
+  weather: z
+    .looseObject({
+      kind: z.enum(["rain", "hot", "cold", "normal"]),
+      temperature_c: z.number(),
+      feels_like_c: z.number(),
+      source: z.string(),
+    })
+    .nullable(), // null = the weather service failed: the ideas use only the time
+  suggestions: z.array(
+    z.looseObject({
+      id: z.string(),
+      name: z.string(),
+      veg_type: z.string(),
+      restaurant: z.looseObject({ id: z.string(), name: z.string() }),
+      cuisine: z.string(),
+      price: z.number(),
+      eta_minutes: z.number(),
+      reason: z.string(),
+      fits_the_moment: z.boolean(), // false = just a top-rated safe dish, not chosen for the time or weather
+    }),
+  ),
 });

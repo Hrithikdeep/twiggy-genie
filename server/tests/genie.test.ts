@@ -147,6 +147,26 @@ describe("POST /api/chat basics", () => {
     expect(systemText(current.prompts[1])).toContain("ALREADY includes what you added in this message");
   });
 
+  it("suggest_dishes gets the diet and allergies said in chat, and adds nothing to the cart", async () => {
+    const token = await newToken({ diet: "nonveg", city: "Bengaluru" });
+    current = scriptedModel([
+      { calls: [{ name: "search_restaurants", input: { avoid_allergens: ["dairy"], diet: "veg" } }] },
+      { calls: [{ name: "suggest_dishes", input: {} }] },
+      text("Here are 3 ideas."),
+    ]);
+    const response = await say(token, "I am veg and allergic to dairy. What should I eat now?");
+    const ideas = results(response.events, "suggest_dishes")[0];
+    expect(ideas.ok).toBe(true);
+    const ids = ideas.result.suggestions.map((s: { id: string }) => s.id);
+    expect(ids.length).toBeGreaterThan(0);
+    const rows = await pool.query<{ veg_type: string; allergens: string[] }>("SELECT veg_type, allergens FROM dishes WHERE id = ANY($1)", [ids]);
+    for (const row of rows.rows) {
+      expect(row.veg_type).toBe("veg");
+      expect(row.allergens).not.toContain("dairy");
+    }
+    expect(names(response.events)).not.toContain("cart"); // nothing was added
+  });
+
   it("GET /api/chat/:id returns the stored messages", async () => {
     const token = await newToken({ diet: "veg", city: "Bengaluru" });
     current = scriptedModel([add("D0001"), text("Added.")]);

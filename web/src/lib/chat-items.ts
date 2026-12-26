@@ -237,6 +237,7 @@ const RUNNING: Record<string, string> = {
   track_order: "Checking the order status",
   cancel_order: "Cancelling the order",
   get_profile: "Reading your profile",
+  suggest_dishes: "Finding ideas for right now",
 };
 
 const FAILED: Record<string, string> = {
@@ -250,6 +251,7 @@ const FAILED: Record<string, string> = {
   track_order: "Could not check the order",
   cancel_order: "Could not cancel the order",
   get_profile: "Could not read your profile",
+  suggest_dishes: "Could not find ideas",
 };
 
 // "Searched restaurants: 5 found", "Could not add to cart: not safe for your allergies"...
@@ -297,6 +299,8 @@ export function toolLabel(item: ToolItem): string {
       return "Cancelled the order";
     case "get_profile":
       return "Read your profile";
+    case "suggest_dishes":
+      return `Found ${(result.suggestions as unknown[] | undefined)?.length ?? 0} ideas for right now`;
     default:
       return `Used ${item.name}`;
   }

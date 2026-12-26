@@ -86,4 +86,19 @@ describe("Genie system prompt", () => {
     expect(prompt).toContain('("पाव भाजी" -> text: "pav bhaji")');
     expect(prompt).toContain("in the same script (Devanagari gets Devanagari)");
   });
+
+  it("uses suggest_dishes for ideas, tells the reason honestly, and never adds an idea by itself", () => {
+    expect(prompt).toContain('When the user asks for ideas ("what should I eat now?", "kuch suggest karo"), call suggest_dishes');
+    expect(prompt).toContain("If fits_the_moment is false, do not say the dish suits the time or weather.");
+    expect(prompt).toContain("Never add an idea to the cart until the user picks one.");
+  });
+
+  it('"something nice" still gets exactly one question', () => {
+    expect(prompt).toContain('Ask exactly one short question only when there is no clue at all ("something nice")');
+  });
+
+  it("an order from a suggestion card matches name, restaurant and price", () => {
+    expect(prompt).toContain('"Order <dish> from <restaurant> for Rs <price>" names one exact dish');
+    expect(prompt).toContain("add the dish whose full name, restaurant and price all match.");
+  });
 });

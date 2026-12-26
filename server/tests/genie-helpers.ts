@@ -115,7 +115,11 @@ export async function startGenieServer(pool: pg.Pool, getModel: () => LanguageMo
   await new Promise((resolve) => server.once("listening", resolve));
   const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
-  const app = createApp(pool, { genie: { getModel, mcpUrl: `${baseUrl}/mcp`, chatRateLimit } });
+  // Suggestions: no weather (as if Open-Meteo failed), so tests never call it.
+  const app = createApp(pool, {
+    genie: { getModel, mcpUrl: `${baseUrl}/mcp`, chatRateLimit },
+    suggest: { weather: async () => null },
+  });
   server.on("request", app);
   return { app, server, baseUrl };
 }

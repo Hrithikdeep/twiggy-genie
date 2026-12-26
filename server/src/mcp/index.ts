@@ -6,10 +6,11 @@ import type { RequestHandler } from "express";
 import type pg from "pg";
 import { checkMcpBearer, userIdFrom } from "./auth.js";
 import { createMcpServer } from "./tools.js";
+import type { SuggestOptions } from "../suggest/suggest.js";
 
-export function mcpRoute(pool: pg.Pool): RequestHandler {
+export function mcpRoute(pool: pg.Pool, suggestOptions: SuggestOptions = {}): RequestHandler {
   // Runs once per request, with the authInfo that toNodeHandler took from req.auth.
-  const handler = createMcpHandler(({ authInfo }) => createMcpServer(pool, userIdFrom(authInfo)));
+  const handler = createMcpHandler(({ authInfo }) => createMcpServer(pool, userIdFrom(authInfo), suggestOptions));
   const node = toNodeHandler(handler);
 
   return async (req, res) => {

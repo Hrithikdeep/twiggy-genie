@@ -14,7 +14,7 @@ import {
 } from "./store.js";
 
 // Tools that take diet and avoid_allergens (they can only make rules stricter).
-const CHAT_RULE_TOOLS = new Set(["search_restaurants", "get_menu", "add_to_cart", "update_cart_item"]);
+const CHAT_RULE_TOOLS = new Set(["search_restaurants", "get_menu", "add_to_cart", "update_cart_item", "suggest_dishes"]);
 
 // Tools whose result IS the new cart.
 const CART_TOOLS = new Set(["add_to_cart", "update_cart_item"]);

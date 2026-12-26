@@ -12,6 +12,26 @@ export const DIETS: { value: Diet; label: string }[] = [
 // Same list as the server (server/src/profile/normalise.ts).
 export const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
 
+// GET /api/suggestions: dish ideas for right now.
+export type DishIdea = {
+  id: string;
+  name: string;
+  veg_type: string;
+  restaurant: { id: string; name: string };
+  cuisine: string;
+  price: number;
+  eta_minutes: number;
+  reason: string;
+  fits_the_moment: boolean;
+};
+export type Suggestions = {
+  city: string;
+  local_time: string;
+  meal: string;
+  weather: { kind: string; temperature_c: number; feels_like_c: number; source: string } | null;
+  suggestions: DishIdea[];
+};
+
 export type Profile = {
   email: string;
   address: string | null;
@@ -180,6 +200,7 @@ export const api = {
   cancelOrder: (id: string) => request<Order>("POST", `/api/orders/${encodeURIComponent(id)}/cancel`),
 
   conversation: (id: string) => request<Conversation>("GET", `/api/chat/${encodeURIComponent(id)}`),
+  suggestions: () => request<Suggestions>("GET", "/api/suggestions"),
   createToken: () => request<{ token: string; expires_at: string }>("POST", "/api/tokens"),
 
   // Genie's latest reply of this conversation as mp3 (read by Sarvam). We send
