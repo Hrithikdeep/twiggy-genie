@@ -339,10 +339,6 @@ textarea {
   text-align: center;
   color: var(--muted);
 }
-.state-title {
-  font-weight: 600;
-  color: var(--text);
-}
 .state-error {
   color: var(--danger);
 }
@@ -453,6 +449,7 @@ textarea {
 }
 .nav a {
   display: block;
+  white-space: nowrap; /* "Group order" never breaks into two lines */
   padding: var(--s-1) var(--s-3);
   border-radius: var(--radius);
   color: var(--muted);
@@ -720,9 +717,6 @@ textarea {
   align-items: flex-start;
   gap: var(--s-2);
 }
-.hero-account {
-  color: var(--muted);
-}
 .auth-card {
   max-width: 420px;
 }
@@ -893,6 +887,21 @@ textarea {
   gap: var(--s-4);
   padding: var(--s-5) 0;
 }
+/* Each block (usual, ideas, examples) is a heading with its cards below. The
+   same space everywhere: between blocks, and under each heading. */
+.chat-empty {
+  gap: var(--s-5);
+}
+.chat-empty > section > .section-label {
+  margin: 0 0 var(--s-3);
+}
+.chat-empty .idea-cards,
+.chat-empty .usual-card {
+  margin-bottom: 0;
+}
+.chat-empty .how-steps {
+  margin: 0;
+}
 .chat-empty h2 {
   font-size: var(--fs-4);
 }
@@ -989,8 +998,7 @@ textarea {
   color: var(--accent-hover);
 }
 .idea-credit {
-  margin-top: calc(-1 * var(--s-3));
-  margin-bottom: var(--s-5);
+  margin: var(--s-2) 0 0;
 }
 .example-note {
   font-size: var(--fs-1);
@@ -1311,6 +1319,12 @@ textarea {
 }
 .voice-option select {
   min-height: 36px;
+}
+.voice-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s-4);
 }
 .voice-note {
   flex-basis: 100%;
@@ -1660,6 +1674,13 @@ textarea {
   gap: var(--s-2);
   flex-wrap: wrap;
 }
+.group-link + p {
+  margin-top: var(--s-2);
+}
+/* A list at the end of a card needs no space under it: the card has padding. */
+.card .line-items:last-child {
+  margin-bottom: 0;
+}
 .group-link input {
   flex: 1 1 220px;
   min-width: 0;
@@ -1705,9 +1726,10 @@ textarea {
   padding: 0;
   margin: 0;
 }
+/* Name | price | Add or "Blocked": the same three columns on every row. */
 .group-menu li {
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr) auto 5rem;
   align-items: center;
   gap: var(--s-2) var(--s-3);
   padding: var(--s-2) 0;
@@ -1716,9 +1738,17 @@ textarea {
 .group-menu-blocked .group-menu-name {
   color: var(--muted);
 }
+.group-menu li > .button,
+.group-menu-tag {
+  justify-self: end;
+}
+.group-menu-tag {
+  color: var(--danger);
+  font-weight: 600;
+}
 .group-menu-why {
   grid-column: 1 / -1;
-  color: var(--danger);
+  color: var(--muted);
 }
 .join-page {
   max-width: 560px;
@@ -1735,13 +1765,18 @@ textarea {
 }
 /* Small phones (375px): one column, buttons stay tappable. */
 @media (max-width: 520px) {
-  .group-menu li {
-    grid-template-columns: 1fr auto;
-  }
-  .group-menu li .button {
-    grid-column: 2;
-  }
   .line-items li {
     flex-wrap: wrap;
+  }
+}
+
+/* Small phones: all five menu links fit in one row. */
+@media (max-width: 420px) {
+  .nav {
+    gap: 0;
+  }
+  .nav a {
+    padding: var(--s-1) 6px;
+    font-size: var(--fs-1);
   }
 }

@@ -2,7 +2,7 @@
 // live list, remove items or people, then preview and say yes. It is the host's
 // order, to the host's address.
 import { useCallback, useEffect, useState } from "react";
-import { ApiError, api, friendlyMessage, type GroupMenu as Menu, type GroupPreview, type HostGroup } from "../api.js";
+import { ApiError, api, friendlyMessage, type GroupMenuData, type GroupPreview, type HostGroup } from "../api.js";
 import { GroupList } from "../components/GroupList.js";
 import { GroupMenu } from "../components/GroupMenu.js";
 import { Notice } from "../components/Notice.js";
@@ -165,7 +165,7 @@ function FinishedGroup({ group }: { group: HostGroup }) {
 // ---------- An open group ----------
 
 function OpenGroup({ group, busy, act }: { group: HostGroup; busy: boolean; act: Act }) {
-  const [menu, setMenu] = useState<Menu | null>(null);
+  const [menu, setMenu] = useState<GroupMenuData | null>(null);
   const [link, setLink] = useState<string | null>(() => localStorage.getItem(linkKey(group.id)));
   const [copied, setCopied] = useState(false);
   const [preview, setPreview] = useState<{ data: GroupPreview; version: number } | null>(null);

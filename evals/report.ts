@@ -48,7 +48,7 @@ export type RunFile = {
 
 type Count = { cases: number; done: number; passed: number; strict_passed: number };
 
-export type Summary = {
+type Summary = {
   selected: number;
   done: number;
   infra_errors: number;
@@ -81,7 +81,7 @@ export function percentile(values: number[], p: number): number {
 const round = (n: number, places = 1) => Math.round(n * 10 ** places) / 10 ** places;
 const share = (n: number, of: number) => `${n}/${of}${of ? ` (${Math.round((100 * n) / of)}%)` : ""}`;
 
-export function expectText(expect: Expect): string {
+function expectText(expect: Expect): string {
   return Object.entries(expect)
     .map(([key, value]) => (value === true ? key : `${key}: ${JSON.stringify(value)}`))
     .join(", ");

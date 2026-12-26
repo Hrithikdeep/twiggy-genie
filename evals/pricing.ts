@@ -1,6 +1,6 @@
 // Paid prices, so the report can say what a run WOULD cost.
 // We ran on the free tier, so the real bill was 0.
-export type Price = {
+type Price = {
   input_per_million_usd: number;
   output_per_million_usd: number; // Google counts thinking tokens as output
   tier: string;

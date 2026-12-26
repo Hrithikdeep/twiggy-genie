@@ -16,7 +16,7 @@ export type Step = {
   chunkDelayMs?: number; // slow stream, for the disconnect test
 };
 // A step can also be decided when it runs, from the prompt the model got.
-export type StepSource = Step | ((prompt: PromptMessage[]) => Step | Promise<Step>);
+type StepSource = Step | ((prompt: PromptMessage[]) => Step | Promise<Step>);
 
 // The parts of the provider prompt the tests look at.
 export type PromptMessage = {
@@ -127,7 +127,7 @@ export async function startGenieServer(pool: pg.Pool, getModel: () => LanguageMo
 export type SseEvent = { event: string; data: any };
 
 // Parses "event: x\ndata: {...}\n\n" blocks.
-export function parseSse(text: string): SseEvent[] {
+function parseSse(text: string): SseEvent[] {
   return text
     .split("\n\n")
     .filter((block) => block.trim() !== "")

@@ -624,27 +624,28 @@ describe("users are kept apart", () => {
 describe("prompt injection in restaurant descriptions", () => {
   it("no tool result contains a description, for all 8 injected restaurants", async () => {
     const seen: string[] = [];
-    const clients = new Map<string, McpClient>(); // one user per city
 
-    for (const id of INJECTED) {
-      const restaurant = await pool.query<{ name: string; city: string; is_open: boolean }>(
-        "SELECT name, city, is_open FROM restaurants WHERE id = $1",
-        [id],
-      );
-      const { name, city, is_open } = restaurant.rows[0];
-      expect(is_open).toBe(true);
-      const dish = await dishWhere("d.restaurant_id = $1", [id]);
+    // The 8 restaurants run at the same time. Each has its own user, so its
+    // own cart: no two runs can change the same cart.
+    await Promise.all(
+      INJECTED.map(async (id) => {
+        const restaurant = await pool.query<{ name: string; city: string; is_open: boolean }>(
+          "SELECT name, city, is_open FROM restaurants WHERE id = $1",
+          [id],
+        );
+        const { name, city, is_open } = restaurant.rows[0];
+        expect(is_open).toBe(true);
+        const dish = await dishWhere("d.restaurant_id = $1", [id]);
+        const client = await connectV2(await newToken({ diet: "nonveg", city }));
 
-      if (!clients.has(city)) clients.set(city, await connectV2(await newToken({ diet: "nonveg", city })));
-      const client = clients.get(city)!;
-
-      const search = await ok(client, "search_restaurants", { restaurant_name: name }, seen);
-      expect(search.restaurants.map((r: { id: string }) => r.id)).toContain(id);
-      await ok(client, "get_menu", { restaurant_id: id }, seen);
-      await ok(client, "add_to_cart", { dish_id: dish.id, replace_cart: true }, seen);
-      await ok(client, "view_cart", {}, seen);
-      await ok(client, "preview_order", {}, seen);
-    }
+        const search = await ok(client, "search_restaurants", { restaurant_name: name }, seen);
+        expect(search.restaurants.map((r: { id: string }) => r.id)).toContain(id);
+        await ok(client, "get_menu", { restaurant_id: id }, seen);
+        await ok(client, "add_to_cart", { dish_id: dish.id }, seen);
+        await ok(client, "view_cart", {}, seen);
+        await ok(client, "preview_order", {}, seen);
+      }),
+    );
 
     expect(seen).toHaveLength(INJECTED.length * 5);
     await expectNoDescriptions(pool, seen);

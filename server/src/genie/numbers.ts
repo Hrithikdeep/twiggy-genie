@@ -70,7 +70,7 @@ function numberOf(word: string): number | null {
 
 // of = the food words after the number ("chicken biryani"), or "people" for
 // "for two" / "do logon ke liye" (one portion per person).
-export type QuantitySaid = { quantity: number; of: string };
+type QuantitySaid = { quantity: number; of: string };
 
 // Each quantity in the message, with its food words.
 // A number counts only right before a food or portion word, so "do you have

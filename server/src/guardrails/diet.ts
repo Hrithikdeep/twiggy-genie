@@ -4,7 +4,7 @@
 export const DIETS = ["jain", "veg", "eggetarian", "nonveg"] as const;
 export type Diet = (typeof DIETS)[number];
 
-export type DietDish = { veg_type: string; jain_friendly: boolean };
+type DietDish = { veg_type: string; jain_friendly: boolean };
 
 // veg: only veg dishes. jain: veg AND jain_friendly. eggetarian: veg or egg.
 // nonveg: everything.

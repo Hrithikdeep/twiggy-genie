@@ -26,7 +26,7 @@ export function newerOrder(current: Order, fresh: Order): Order {
   return fresh.history.length >= current.history.length ? fresh : current;
 }
 
-export type ProgressStep = {
+type ProgressStep = {
   status: OrderStatus;
   label: string;
   time: string | null; // when it happened, null while still to come

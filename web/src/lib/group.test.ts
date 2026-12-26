@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { api, setUnauthorizedHandler } from "../api.js";
 import { GroupList } from "../components/GroupList.js";
-import { byPerson, groupProblem, isClosed, needsLiveUpdates, rulesLabel } from "./group.js";
+import { allowedFirst, byPerson, groupProblem, isClosed, needsLiveUpdates, rulesLabel } from "./group.js";
 import { joinLink, joinTokenFromHash } from "./route.js";
 
 const item = (id: number, member_id: number, line_total: number) => ({
@@ -64,9 +64,9 @@ describe("byPerson and rulesLabel", () => {
   });
 
   it("says each person's rules in plain words (the host's page only)", () => {
-    expect(rulesLabel("veg", ["peanut", "tree_nut"])).toBe("veg · no peanut, tree nut");
-    expect(rulesLabel("nonveg", [])).toBe("nonveg");
-    expect(rulesLabel(null, [])).toBe("diet not set");
+    expect(rulesLabel("veg", ["peanut", "tree_nut"])).toBe("Veg · no peanut, tree nut");
+    expect(rulesLabel("nonveg", [])).toBe("Non-veg");
+    expect(rulesLabel(null, [])).toBe("Diet not set");
   });
 });
 
@@ -100,5 +100,13 @@ describe("a friend's page", () => {
     );
     expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
     expect(html).not.toContain("<img");
+  });
+});
+
+describe("allowedFirst", () => {
+  it("puts the dishes a person can order first, blocked ones below, each in the same order as before", () => {
+    const dish = (id: string, allowed: boolean) => ({ id, name: id, veg_type: "veg", spice_level: 1, price: 90, allowed, reasons: [] });
+    const sorted = allowedFirst([dish("A", false), dish("B", true), dish("C", false), dish("D", true)]);
+    expect(sorted.map((d) => d.id)).toEqual(["B", "D", "A", "C"]);
   });
 });

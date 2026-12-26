@@ -2,7 +2,7 @@
 import { HttpError } from "../http/errors.js";
 
 // Orders ABOVE this need a second confirmation. Exactly 2000 does not.
-export const HIGH_VALUE_LIMIT = 2000;
+const HIGH_VALUE_LIMIT = 2000;
 
 // Why this total needs the user to confirm a second time. Empty list = no need.
 export function extraConfirmationReasons(total: number, defaultBudget: number | null): string[] {

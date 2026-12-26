@@ -7,6 +7,7 @@ import { commerceRoutes } from "./commerce/routes.js";
 import { evalRoutes } from "./eval/routes.js";
 import { chatRoutes, type GenieOptions } from "./genie/routes.js";
 import { errorHandler, HttpError } from "./http/errors.js";
+import { securityHeaders } from "./http/security-headers.js";
 import { mcpRoute } from "./mcp/index.js";
 import { profileRoutes } from "./profile/routes.js";
 import type { SuggestOptions } from "./suggest/suggest.js";
@@ -19,7 +20,7 @@ import { type VoiceOptions, voiceRoutes } from "./voice/routes.js";
 // "npm start" runs from the project root, so this path is relative to the root.
 const webBuildDir = path.resolve("dist/web");
 
-export type AppOptions = {
+type AppOptions = {
   // Max signups and max logins per IP per 15 minutes. Tests raise it.
   authRateLimit?: number;
   // Max demo users per IP per 15 minutes (default 20).
@@ -46,6 +47,9 @@ export function createApp(pool: pg.Pool, options: AppOptions = {}) {
   if (process.env.NODE_ENV === "production") {
     app.set("trust proxy", 1);
   }
+
+  // First, so every response has them (pages, JSON, streams, errors).
+  app.use(securityHeaders(process.env.NODE_ENV === "production"));
 
   // Reads JSON request bodies into req.body. Small limit: our bodies are tiny.
   app.use(express.json({ limit: "20kb" }));

@@ -4,7 +4,7 @@ import type { Cart, Order, OrderStatus, Preview, StoredMessage } from "../api.js
 import { newerOrder, statusWord } from "./order-status.js";
 
 export type ToolError = { code: string; message: string; details?: Record<string, unknown> };
-export type ToolStatus = "running" | "done" | "blocked";
+type ToolStatus = "running" | "done" | "blocked";
 
 export type ToolItem = {
   kind: "tool";
@@ -176,7 +176,7 @@ const STATUS_PHRASES: Partial<Record<OrderStatus, string>> = {
 const LINE_ORDER: OrderStatus[] = ["ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"];
 
 // The key that says "this status of this order was already shown".
-export const statusKey = (orderId: string, status: string) => `${orderId}:${status}`;
+const statusKey = (orderId: string, status: string) => `${orderId}:${status}`;
 
 function statusItem(order: { id: string; restaurant: { name: string } }, status: OrderStatus): ChatItem | null {
   const phrase = STATUS_PHRASES[status];
@@ -238,7 +238,7 @@ export function retryMessage(failedReplyItems: ChatItem[], originalMessage: stri
 
 // ---------- Preview buttons ----------
 
-export type PreviewState = "active" | "old" | "used" | "expired" | "changed";
+type PreviewState = "active" | "old" | "used" | "expired" | "changed";
 
 // Only the latest preview can be confirmed, and only while it still matches the cart.
 export function previewState(options: {
@@ -396,7 +396,7 @@ function searchSummary(result: SearchResult): string {
 // ---------- Grouping for the screen ----------
 
 // Tool steps that come one after another (one reply's work) are shown as one quiet block.
-export type ShownItem = Exclude<ChatItem, ToolItem> | { kind: "steps"; id: string; tools: ToolItem[] };
+type ShownItem = Exclude<ChatItem, ToolItem> | { kind: "steps"; id: string; tools: ToolItem[] };
 
 export function groupItems(items: ChatItem[]): ShownItem[] {
   const shown: ShownItem[] = [];

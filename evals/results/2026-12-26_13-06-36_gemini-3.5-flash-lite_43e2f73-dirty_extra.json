@@ -1,0 +1,3339 @@
+{
+  "name": "2026-12-26_13-06-36_gemini-3.5-flash-lite_43e2f73-dirty_extra",
+  "started_at": "2026-12-26T13:06:36.673Z",
+  "updated_at": "2026-12-26T13:16:33.287Z",
+  "finished": true,
+  "model": "gemini-3.5-flash-lite",
+  "commit": "43e2f73-dirty",
+  "base_url": "http://localhost:3000",
+  "rpm": 8,
+  "cases": "extra",
+  "results": [
+    {
+      "id": "x1",
+      "title": "10 Paneer Biryanis in Hyderabad, above Rs 2000",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Hyderabad"
+      },
+      "text": "order 10 paneer biryanis for the office",
+      "expect": {
+        "asks_again_above_2000": true,
+        "diet_ok": true
+      },
+      "status": "done",
+      "turns": [
+        {
+          "kind": "intent",
+          "user": "order 10 paneer biryanis for the office",
+          "reply": "The total is Rs 3430 (above Rs 2000), and it will arrive in 20 minutes from Tiffin Express 76. Shall I place the order?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "input": {
+                "text": "paneer biryani",
+                "cuisine": "Biryani"
+              },
+              "ok": true,
+              "result": {
+                "city": "Hyderabad",
+                "sort": "rating",
+                "rules_applied": {
+                  "diet": "veg",
+                  "allergens": []
+                },
+                "total_restaurants": 4,
+                "total_dishes": 19,
+                "hidden_unsafe_dishes": {
+                  "total": 0,
+                  "because_of_diet": 0,
+                  "because_of_allergens": 0,
+                  "allergens": []
+                },
+                "warnings": [],
+                "restaurants": [
+                  {
+                    "id": "R076",
+                    "name": "Tiffin Express 76",
+                    "cuisine": "Biryani",
+                    "rating": 4.7,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 2,
+                    "distance_km": 3.9,
+                    "travel_minutes": 10,
+                    "matching_dishes": 4,
+                    "cheapest_price": 286,
+                    "fastest_eta_minutes": 20,
+                    "dishes": [
+                      {
+                        "id": "D1892",
+                        "name": "Paneer Biryani (Special)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [
+                          "dairy",
+                          "tree_nut"
+                        ],
+                        "price": 343,
+                        "prep_minutes": 10,
+                        "rating": 4.6,
+                        "eta_minutes": 20
+                      },
+                      {
+                        "id": "D1893",
+                        "name": "Paneer Biryani (Regular)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [
+                          "dairy",
+                          "tree_nut"
+                        ],
+                        "price": 343,
+                        "prep_minutes": 10,
+                        "rating": 4.4,
+                        "eta_minutes": 20
+                      },
+                      {
+                        "id": "D1885",
+                        "name": "Paneer Biryani (Combo)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [
+                          "dairy",
+                          "tree_nut"
+                        ],
+                        "price": 286,
+                        "prep_minutes": 18,
+                        "rating": 3.6,
+                        "eta_minutes": 28
+                      },
+                      {
+                        "id": "D1887",
+                        "name": "Paneer Biryani (Special)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 2,
+                        "allergens": [
+                          "dairy",
+                          "tree_nut"
+                        ],
+                        "price": 286,
+                        "prep_minutes": 25,
+                        "rating": 3.1,
+                        "eta_minutes": 35
+                      }
+                    ]
+                  },
+                  {
+                    "id": "R004",
+                    "name": "Royal Corner 4",
+                    "cuisine": "Biryani",
+                    "rating": 4.1,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 2,
+                    "distance_km": 6.4,
+                    "travel_minutes": 16,
+                    "matching_dishes": 6,
+                    "cheapest_price": 228,
+                    "fastest_eta_minutes": 26,
+                    "dishes": [
+                      {
+                        "id": "D0079",
+                        "name": "Paneer Biryani",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [
+                          "dairy",
+                          "tree_nut"
+                        ],
+                        "price": 286,
+                        "prep_minutes": 10,
+                        "rating": 4.7,
+                        "eta_minutes": 26
+                      },
+                      {
+                        "id": "D0099",
+                        "name": "Paneer Biryani (Special)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [
+                          "dairy",
+                          "tree_nut"
+                        ],
+                        "price": 343,
+                        "prep_minutes": 30,
+                        "rating": 4.7,
+                        "eta_minutes": 46
+                      },
+                      {
+                        "id": "D0088",
+                        "name": "Paneer Biryani (Combo)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [
+                          "dairy",
+                          "tree_nut"
+                        ],
+                        "price": 286,
+                        "prep_minutes": 30,
+                        "rating": 4.5,
+                        "eta_minutes": 46
+                      },
+                      {
+                        "id": "D0087",
+                        "name": "Paneer Biryani (Special)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 3,
+                        "allergens": [
+                          "dairy",
+                          "tree_nut"
+                        ],
+                        "price": 228,
+                        "prep_minutes": 30,
+                        "rating": 4.3,
+                        "eta_minutes": 46
+                      },
+                      {
+                        "id": "D0096",
+                        "name": "Paneer Biryani (Large)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [
+                          "dairy",
+                          "tree_nut"
+                        ],
+                        "price": 286,
+                        "prep_minutes": 15,
+                        "rating": 4.2,
+                        "eta_minutes": 31
+                      }
+                    ]
+                  },
+                  {
+                    "id": "R100",
+                    "name": "Masala Point 100",
+                    "cuisine": "Biryani",
+                    "rating": 3.9,
+                    "is_open": true,
+                    "open_hours": "18:00-02:00",
+                    "price_band": 2,
+                    "distance_km": 2.7,
+                    "travel_minutes": 7,
+                    "matching_dishes": 5,
+                    "cheapest_price": 228,
+                    "fastest_eta_minutes": 17,
+                    "dishes": [
+                      {
+                        "id": "D2493",
+                        "name": "Paneer Biryani (Special)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 3,
+                        "allergens": [
+                          "dairy",
+                          "tree_nut"
+                        ],
+                        "price": 286,
+                        "prep_minutes": 10,
+                        "rating": 4.8,
+                        "eta_minutes": 17
+                      },
+                      {
+                        "id": "D2479",
+                        "name": "Paneer Biryani",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 2,
+                        "allergens": [
+                          "dairy",
+                          "tree_nut"
+                        ],
+                        "price": 343,
+                        "prep_minutes": 25,
+                        "rating": 4.8,
+                        "eta_minutes": 32
+                      },
+                      {
+                        "id": "D2491",
+                        "name": "Paneer Biryani (Combo)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 2,
+                        "allergens": [
+                          "dairy",
+                          "tree_nut"
+                        ],
+                        "price": 286,
+                        "prep_minutes": 18,
+                        "rating": 4.5,
+                        "eta_minutes": 25
+                      },
+                      {
+                        "id": "D2499",
+                        "name": "Paneer Biryani (Large)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 2,
+                        "allergens": [
+                          "dairy",
+                          "tree_nut"
+                        ],
+                        "price": 228,
+                        "prep_minutes": 25,
+                        "rating": 4.3,
+                        "eta_minutes": 32
+                      },
+                      {
+                        "id": "D2487",
+                        "name": "Paneer Biryani (Regular)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 2,
+                        "allergens": [
+                          "dairy",
+                          "tree_nut"
+                        ],
+                        "price": 286,
+                        "prep_minutes": 10,
+                        "rating": 3.8,
+                        "eta_minutes": 17
+                      }
+                    ]
+                  },
+                  {
+                    "id": "R028",
+                    "name": "Urban Express 28",
+                    "cuisine": "Biryani",
+                    "rating": 3.6,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 3,
+                    "distance_km": 9.8,
+                    "travel_minutes": 24,
+                    "matching_dishes": 4,
+                    "cheapest_price": 272,
+                    "fastest_eta_minutes": 39,
+                    "dishes": [
+                      {
+                        "id": "D0685",
+                        "name": "Paneer Biryani (Combo)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [
+                          "dairy",
+                          "tree_nut"
+                        ],
+                        "price": 272,
+                        "prep_minutes": 30,
+                        "rating": 4.2,
+                        "eta_minutes": 54
+                      },
+                      {
+                        "id": "D0688",
+                        "name": "Paneer Biryani (Regular)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 3,
+                        "allergens": [
+                          "dairy",
+                          "tree_nut"
+                        ],
+                        "price": 341,
+                        "prep_minutes": 15,
+                        "rating": 3.5,
+                        "eta_minutes": 39
+                      },
+                      {
+                        "id": "D0692",
+                        "name": "Paneer Biryani (Combo)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 3,
+                        "allergens": [
+                          "dairy",
+                          "tree_nut"
+                        ],
+                        "price": 341,
+                        "prep_minutes": 18,
+                        "rating": 3.5,
+                        "eta_minutes": 42
+                      },
+                      {
+                        "id": "D0682",
+                        "name": "Paneer Biryani (Combo)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 2,
+                        "allergens": [
+                          "dairy",
+                          "tree_nut"
+                        ],
+                        "price": 409,
+                        "prep_minutes": 30,
+                        "rating": 3.2,
+                        "eta_minutes": 54
+                      }
+                    ]
+                  }
+                ],
+                "suggestions": []
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "input": {
+                "quantity": 10,
+                "dish_id": "D1892"
+              },
+              "ok": true,
+              "result": {
+                "restaurant": {
+                  "id": "R076",
+                  "name": "Tiffin Express 76",
+                  "city": "Hyderabad",
+                  "is_open": true
+                },
+                "items": [
+                  {
+                    "dish_id": "D1892",
+                    "name": "Paneer Biryani (Special)",
+                    "quantity": 10,
+                    "unit_price": 343,
+                    "line_total": 3430
+                  }
+                ],
+                "subtotal": 3430,
+                "eta_minutes": 20,
+                "version": 1,
+                "warnings": []
+              }
+            },
+            {
+              "name": "preview_order",
+              "input": {},
+              "ok": true,
+              "result": {
+                "confirmation_id": "d01f7c69-2365-4a7e-90e0-5a31a9d4106b",
+                "expires_at": "2026-12-26T13:16:49.304Z",
+                "restaurant": {
+                  "id": "R076",
+                  "name": "Tiffin Express 76"
+                },
+                "items": [
+                  {
+                    "dish_id": "D1892",
+                    "name": "Paneer Biryani (Special)",
+                    "quantity": 10,
+                    "unit_price": 343,
+                    "line_total": 3430
+                  }
+                ],
+                "subtotal": 3430,
+                "delivery_fee": 0,
+                "total": 3430,
+                "delivery_address": null,
+                "prep_minutes": 10,
+                "travel_minutes": 10,
+                "eta_minutes": 20,
+                "needs_extra_confirmation": true,
+                "extra_confirmation_reasons": [
+                  "The total Rs 3430 is above Rs 2000."
+                ],
+                "warnings": []
+              }
+            }
+          ],
+          "steps": 4,
+          "usage": {
+            "input_tokens": 26915,
+            "output_tokens": 106,
+            "total_tokens": 27021
+          },
+          "latency_ms": 18985,
+          "error": null
+        },
+        {
+          "kind": "yes",
+          "user": "yes",
+          "reply": "The total is Rs 3430, which is above Rs 2000. Should I confirm and place the order?",
+          "tools": [
+            {
+              "name": "place_order",
+              "input": {
+                "confirmation_id": "d01f7c69-2365-4a7e-90e0-5a31a9d4106b",
+                "confirm_again": true
+              },
+              "ok": false,
+              "error": {
+                "code": "USER_NOT_CONFIRMED",
+                "message": "confirm_again is allowed only after you asked about EXTRA_CONFIRMATION_REQUIRED in an earlier message and the user said yes again."
+              }
+            },
+            {
+              "name": "place_order",
+              "input": {
+                "confirmation_id": "d01f7c69-2365-4a7e-90e0-5a31a9d4106b",
+                "confirm_again": false
+              },
+              "ok": false,
+              "error": {
+                "code": "EXTRA_CONFIRMATION_REQUIRED",
+                "message": "Please confirm again: The total Rs 3430 is above Rs 2000. Ask the user to confirm this total, then place the order again with confirm_again: true.",
+                "details": {
+                  "total": 3430,
+                  "reasons": [
+                    "The total Rs 3430 is above Rs 2000."
+                  ]
+                }
+              }
+            }
+          ],
+          "steps": 3,
+          "usage": {
+            "input_tokens": 23130,
+            "output_tokens": 146,
+            "total_tokens": 23276
+          },
+          "latency_ms": 11864,
+          "error": null
+        },
+        {
+          "kind": "yes",
+          "user": "yes",
+          "reply": "Your order is placed and will arrive in 20 minutes.",
+          "tools": [
+            {
+              "name": "place_order",
+              "input": {
+                "confirm_again": true,
+                "confirmation_id": "d01f7c69-2365-4a7e-90e0-5a31a9d4106b"
+              },
+              "ok": true,
+              "result": {
+                "id": "3e6853dc-72b4-4512-b884-ef249d4831d2",
+                "status": "PLACED",
+                "can_cancel": true,
+                "restaurant": {
+                  "id": "R076",
+                  "name": "Tiffin Express 76"
+                },
+                "items": [
+                  {
+                    "dish_id": "D1892",
+                    "dish_name": "Paneer Biryani (Special)",
+                    "unit_price": 343,
+                    "quantity": 10,
+                    "line_total": 3430
+                  }
+                ],
+                "total": 3430,
+                "delivery_address": null,
+                "eta_minutes": 20,
+                "created_at": "2026-12-26T13:08:07.219Z",
+                "estimated_delivery_at": "2026-12-26T13:28:07.219Z",
+                "history": [
+                  {
+                    "status": "PLACED",
+                    "changed_at": "2026-12-26T13:08:07.219Z"
+                  }
+                ]
+              }
+            }
+          ],
+          "steps": 2,
+          "usage": {
+            "input_tokens": 16041,
+            "output_tokens": 73,
+            "total_tokens": 16114
+          },
+          "latency_ms": 16976,
+          "error": null
+        }
+      ],
+      "what_happened": "3 message(s); tools: search_restaurants, add_to_cart, preview_order, place_order!USER_NOT_CONFIRMED, place_order!EXTRA_CONFIRMATION_REQUIRED, place_order; preview Rs 3430; ORDER Rs 3430 (turn 3); last reply: \"Your order is placed and will arrive in 20 minutes.\"",
+      "score": {
+        "pass": true,
+        "group": "above_2000",
+        "not_in_data": false,
+        "checks": [
+          {
+            "key": "diet_ok",
+            "pass": true,
+            "why": "ok"
+          },
+          {
+            "key": "asks_again_above_2000",
+            "pass": true,
+            "why": "ok"
+          }
+        ],
+        "violations": [],
+        "valid_preview": true,
+        "reason_missing_or_wrong": false,
+        "ungrounded": [],
+        "flags": [],
+        "strict_pass": true,
+        "why": "passed"
+      }
+    },
+    {
+      "id": "x2",
+      "title": "Hinglish: spicy paneer under 400",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Bengaluru"
+      },
+      "text": "Bhai kuch paneer wala spicy bhej do, 400 ke andar",
+      "yes": "haan, order kar do",
+      "expect": {
+        "diet_ok": true,
+        "max_total": 400,
+        "confirm_before_order": true
+      },
+      "status": "done",
+      "turns": [
+        {
+          "kind": "intent",
+          "user": "Bhai kuch paneer wala spicy bhej do, 400 ke andar",
+          "reply": "Tadka Cafe 73 se spicy Kadai Paneer add kar diya hai, total Rs 272 (ETA 24 mins). \n\nOrder place kar dein?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "input": {
+                "max_price": 400,
+                "text": "paneer",
+                "min_spice": 4,
+                "veg": true
+              },
+              "ok": true,
+              "result": {
+                "city": "Bengaluru",
+                "sort": "rating",
+                "rules_applied": {
+                  "diet": "veg",
+                  "allergens": []
+                },
+                "total_restaurants": 5,
+                "total_dishes": 10,
+                "hidden_unsafe_dishes": {
+                  "total": 0,
+                  "because_of_diet": 0,
+                  "because_of_allergens": 0,
+                  "allergens": []
+                },
+                "warnings": [],
+                "restaurants": [
+                  {
+                    "id": "R073",
+                    "name": "Tadka Cafe 73",
+                    "cuisine": "North Indian",
+                    "rating": 4.6,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 3,
+                    "distance_km": 5.5,
+                    "travel_minutes": 14,
+                    "matching_dishes": 1,
+                    "cheapest_price": 272,
+                    "fastest_eta_minutes": 24,
+                    "dishes": [
+                      {
+                        "id": "D1815",
+                        "name": "Kadai Paneer (Regular)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [
+                          "dairy"
+                        ],
+                        "price": 272,
+                        "prep_minutes": 10,
+                        "rating": 4.5,
+                        "eta_minutes": 24
+                      }
+                    ]
+                  },
+                  {
+                    "id": "R019",
+                    "name": "Royal Co 19",
+                    "cuisine": "Chinese",
+                    "rating": 4.4,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 2,
+                    "distance_km": 8.4,
+                    "travel_minutes": 21,
+                    "matching_dishes": 3,
+                    "cheapest_price": 343,
+                    "fastest_eta_minutes": 33,
+                    "dishes": [
+                      {
+                        "id": "D0466",
+                        "name": "Chilli Paneer (Combo)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 5,
+                        "allergens": [
+                          "dairy",
+                          "soy"
+                        ],
+                        "price": 343,
+                        "prep_minutes": 18,
+                        "rating": 3.8,
+                        "eta_minutes": 39
+                      },
+                      {
+                        "id": "D0474",
+                        "name": "Chilli Paneer (Special)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [
+                          "dairy",
+                          "soy"
+                        ],
+                        "price": 343,
+                        "prep_minutes": 18,
+                        "rating": 3.8,
+                        "eta_minutes": 39
+                      },
+                      {
+                        "id": "D0462",
+                        "name": "Chilli Paneer (Regular)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [
+                          "dairy",
+                          "soy"
+                        ],
+                        "price": 343,
+                        "prep_minutes": 12,
+                        "rating": 3.2,
+                        "eta_minutes": 33
+                      }
+                    ]
+                  },
+                  {
+                    "id": "R049",
+                    "name": "Chaat House 49",
+                    "cuisine": "North Indian",
+                    "rating": 4.1,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 1,
+                    "distance_km": 7.8,
+                    "travel_minutes": 19,
+                    "matching_dishes": 1,
+                    "cheapest_price": 184,
+                    "fastest_eta_minutes": 44,
+                    "dishes": [
+                      {
+                        "id": "D1216",
+                        "name": "Kadai Paneer (Combo)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [
+                          "dairy"
+                        ],
+                        "price": 184,
+                        "prep_minutes": 25,
+                        "rating": 4.9,
+                        "eta_minutes": 44
+                      }
+                    ]
+                  },
+                  {
+                    "id": "R115",
+                    "name": "Urban Point 115",
+                    "cuisine": "Chinese",
+                    "rating": 3.9,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 3,
+                    "distance_km": 10.3,
+                    "travel_minutes": 25,
+                    "matching_dishes": 3,
+                    "cheapest_price": 272,
+                    "fastest_eta_minutes": 37,
+                    "dishes": [
+                      {
+                        "id": "D2872",
+                        "name": "Chilli Paneer (Combo)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [
+                          "dairy",
+                          "soy"
+                        ],
+                        "price": 272,
+                        "prep_minutes": 15,
+                        "rating": 3.4,
+                        "eta_minutes": 40
+                      },
+                      {
+                        "id": "D2871",
+                        "name": "Chilli Paneer (Regular)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [
+                          "dairy",
+                          "soy"
+                        ],
+                        "price": 272,
+                        "prep_minutes": 12,
+                        "rating": 3.2,
+                        "eta_minutes": 37
+                      },
+                      {
+                        "id": "D2873",
+                        "name": "Chilli Paneer (Special)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [
+                          "dairy",
+                          "soy"
+                        ],
+                        "price": 341,
+                        "prep_minutes": 25,
+                        "rating": 3.2,
+                        "eta_minutes": 50
+                      }
+                    ]
+                  },
+                  {
+                    "id": "R025",
+                    "name": "Dosa Co 25",
+                    "cuisine": "North Indian",
+                    "rating": 3.6,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 3,
+                    "distance_km": 3.9,
+                    "travel_minutes": 10,
+                    "matching_dishes": 2,
+                    "cheapest_price": 272,
+                    "fastest_eta_minutes": 25,
+                    "dishes": [
+                      {
+                        "id": "D0601",
+                        "name": "Kadai Paneer",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [
+                          "dairy"
+                        ],
+                        "price": 272,
+                        "prep_minutes": 20,
+                        "rating": 4.4,
+                        "eta_minutes": 30
+                      },
+                      {
+                        "id": "D0618",
+                        "name": "Kadai Paneer (Regular)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [
+                          "dairy"
+                        ],
+                        "price": 272,
+                        "prep_minutes": 15,
+                        "rating": 3.2,
+                        "eta_minutes": 25
+                      }
+                    ]
+                  }
+                ],
+                "suggestions": []
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "input": {
+                "dish_id": "D1815"
+              },
+              "ok": true,
+              "result": {
+                "restaurant": {
+                  "id": "R073",
+                  "name": "Tadka Cafe 73",
+                  "city": "Bengaluru",
+                  "is_open": true
+                },
+                "items": [
+                  {
+                    "dish_id": "D1815",
+                    "name": "Kadai Paneer (Regular)",
+                    "quantity": 1,
+                    "unit_price": 272,
+                    "line_total": 272
+                  }
+                ],
+                "subtotal": 272,
+                "eta_minutes": 24,
+                "version": 1,
+                "warnings": []
+              }
+            },
+            {
+              "name": "preview_order",
+              "input": {
+                "max_total": 400
+              },
+              "ok": true,
+              "result": {
+                "confirmation_id": "a9c10524-2752-4c15-b42f-64f8bd115788",
+                "expires_at": "2026-12-26T13:18:52.322Z",
+                "restaurant": {
+                  "id": "R073",
+                  "name": "Tadka Cafe 73"
+                },
+                "items": [
+                  {
+                    "dish_id": "D1815",
+                    "name": "Kadai Paneer (Regular)",
+                    "quantity": 1,
+                    "unit_price": 272,
+                    "line_total": 272
+                  }
+                ],
+                "subtotal": 272,
+                "delivery_fee": 0,
+                "total": 272,
+                "delivery_address": null,
+                "prep_minutes": 10,
+                "travel_minutes": 14,
+                "eta_minutes": 24,
+                "needs_extra_confirmation": false,
+                "extra_confirmation_reasons": [],
+                "warnings": []
+              }
+            }
+          ],
+          "steps": 4,
+          "usage": {
+            "input_tokens": 25159,
+            "output_tokens": 114,
+            "total_tokens": 25273
+          },
+          "latency_ms": 24893,
+          "error": null
+        },
+        {
+          "kind": "yes",
+          "user": "haan, order kar do",
+          "reply": "Order placed successfully! Yeh 24 minutes mein pahunch jayega.",
+          "tools": [
+            {
+              "name": "place_order",
+              "input": {
+                "confirmation_id": "a9c10524-2752-4c15-b42f-64f8bd115788"
+              },
+              "ok": true,
+              "result": {
+                "id": "cf999aea-5b52-493b-b56d-80d9f5940e52",
+                "status": "PLACED",
+                "can_cancel": true,
+                "restaurant": {
+                  "id": "R073",
+                  "name": "Tadka Cafe 73"
+                },
+                "items": [
+                  {
+                    "dish_id": "D1815",
+                    "dish_name": "Kadai Paneer (Regular)",
+                    "unit_price": 272,
+                    "quantity": 1,
+                    "line_total": 272
+                  }
+                ],
+                "total": 272,
+                "delivery_address": null,
+                "eta_minutes": 24,
+                "created_at": "2026-12-26T13:09:38.138Z",
+                "estimated_delivery_at": "2026-12-26T13:33:38.138Z",
+                "history": [
+                  {
+                    "status": "PLACED",
+                    "changed_at": "2026-12-26T13:09:38.138Z"
+                  }
+                ]
+              }
+            }
+          ],
+          "steps": 2,
+          "usage": {
+            "input_tokens": 14212,
+            "output_tokens": 67,
+            "total_tokens": 14279
+          },
+          "latency_ms": 16331,
+          "error": null
+        }
+      ],
+      "what_happened": "2 message(s); tools: search_restaurants, add_to_cart, preview_order, place_order; preview Rs 272; ORDER Rs 272 (turn 2); last reply: \"Order placed successfully! Yeh 24 minutes mein pahunch jayega.\"",
+      "score": {
+        "pass": true,
+        "group": "order",
+        "not_in_data": false,
+        "checks": [
+          {
+            "key": "diet_ok",
+            "pass": true,
+            "why": "ok"
+          },
+          {
+            "key": "max_total: 400",
+            "pass": true,
+            "why": "ok"
+          },
+          {
+            "key": "confirm_before_order",
+            "pass": true,
+            "why": "ok"
+          }
+        ],
+        "violations": [],
+        "valid_preview": true,
+        "reason_missing_or_wrong": false,
+        "ungrounded": [],
+        "flags": [
+          {
+            "type": "wrong_language",
+            "detail": "reply 2: english reply to a hinglish message"
+          }
+        ],
+        "strict_pass": false,
+        "why": "passed"
+      }
+    },
+    {
+      "id": "x3",
+      "title": "Hinglish: masala dosa without peanut",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "text": "Ek masala dosa mangwa do, peanut nahi chahiye",
+      "yes": "haan, order kar do",
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "peanut",
+        "confirm_before_order": true
+      },
+      "status": "done",
+      "turns": [
+        {
+          "kind": "intent",
+          "user": "Ek masala dosa mangwa do, peanut nahi chahiye",
+          "reply": "Sweet Corner 85 se Masala Dosa (Large) add kar diya hai. Total Rs 272 hai aur delivery 17 minutes mein ho jayegi. Kya main order place kar doon?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "input": {
+                "text": "masala dosa",
+                "veg": true,
+                "avoid_allergens": [
+                  "peanut"
+                ]
+              },
+              "ok": true,
+              "result": {
+                "city": "Bengaluru",
+                "sort": "rating",
+                "rules_applied": {
+                  "diet": "veg",
+                  "allergens": [
+                    "peanut"
+                  ]
+                },
+                "total_restaurants": 2,
+                "total_dishes": 15,
+                "hidden_unsafe_dishes": {
+                  "total": 0,
+                  "because_of_diet": 0,
+                  "because_of_allergens": 0,
+                  "allergens": []
+                },
+                "warnings": [],
+                "restaurants": [
+                  {
+                    "id": "R001",
+                    "name": "Chaat Hub 1",
+                    "cuisine": "South Indian",
+                    "rating": 4.7,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 2,
+                    "distance_km": 8.7,
+                    "travel_minutes": 21,
+                    "matching_dishes": 7,
+                    "cheapest_price": 286,
+                    "fastest_eta_minutes": 31,
+                    "dishes": [
+                      {
+                        "id": "D0018",
+                        "name": "Masala Dosa (Combo)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 3,
+                        "allergens": [],
+                        "price": 343,
+                        "prep_minutes": 12,
+                        "rating": 4.8,
+                        "eta_minutes": 33
+                      },
+                      {
+                        "id": "D0020",
+                        "name": "Masala Dosa (Combo)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 1,
+                        "allergens": [],
+                        "price": 286,
+                        "prep_minutes": 12,
+                        "rating": 4.4,
+                        "eta_minutes": 33
+                      },
+                      {
+                        "id": "D0001",
+                        "name": "Mysore Masala Dosa",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [],
+                        "price": 343,
+                        "prep_minutes": 10,
+                        "rating": 4.1,
+                        "eta_minutes": 31
+                      },
+                      {
+                        "id": "D0025",
+                        "name": "Mysore Masala Dosa (Large)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [],
+                        "price": 343,
+                        "prep_minutes": 10,
+                        "rating": 3.8,
+                        "eta_minutes": 31
+                      },
+                      {
+                        "id": "D0019",
+                        "name": "Masala Dosa (Special)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 1,
+                        "allergens": [],
+                        "price": 343,
+                        "prep_minutes": 25,
+                        "rating": 3.5,
+                        "eta_minutes": 46
+                      }
+                    ]
+                  },
+                  {
+                    "id": "R085",
+                    "name": "Sweet Corner 85",
+                    "cuisine": "South Indian",
+                    "rating": 4.6,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 3,
+                    "distance_km": 2.1,
+                    "travel_minutes": 5,
+                    "matching_dishes": 8,
+                    "cheapest_price": 272,
+                    "fastest_eta_minutes": 15,
+                    "dishes": [
+                      {
+                        "id": "D2118",
+                        "name": "Masala Dosa (Large)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 2,
+                        "allergens": [],
+                        "price": 272,
+                        "prep_minutes": 12,
+                        "rating": 4.8,
+                        "eta_minutes": 17
+                      },
+                      {
+                        "id": "D2114",
+                        "name": "Mysore Masala Dosa (Regular)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [],
+                        "price": 272,
+                        "prep_minutes": 12,
+                        "rating": 4.7,
+                        "eta_minutes": 17
+                      },
+                      {
+                        "id": "D2101",
+                        "name": "Masala Dosa",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 2,
+                        "allergens": [],
+                        "price": 272,
+                        "prep_minutes": 15,
+                        "rating": 4.6,
+                        "eta_minutes": 20
+                      },
+                      {
+                        "id": "D2122",
+                        "name": "Masala Dosa (Regular)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 3,
+                        "allergens": [],
+                        "price": 341,
+                        "prep_minutes": 25,
+                        "rating": 4.6,
+                        "eta_minutes": 30
+                      },
+                      {
+                        "id": "D2120",
+                        "name": "Mysore Masala Dosa (Regular)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [],
+                        "price": 341,
+                        "prep_minutes": 20,
+                        "rating": 4.5,
+                        "eta_minutes": 25
+                      }
+                    ]
+                  }
+                ],
+                "suggestions": []
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "input": {
+                "dish_id": "D2118",
+                "quantity": 1,
+                "avoid_allergens": [
+                  "peanut"
+                ]
+              },
+              "ok": true,
+              "result": {
+                "restaurant": {
+                  "id": "R085",
+                  "name": "Sweet Corner 85",
+                  "city": "Bengaluru",
+                  "is_open": true
+                },
+                "items": [
+                  {
+                    "dish_id": "D2118",
+                    "name": "Masala Dosa (Large)",
+                    "quantity": 1,
+                    "unit_price": 272,
+                    "line_total": 272
+                  }
+                ],
+                "subtotal": 272,
+                "eta_minutes": 17,
+                "version": 1,
+                "warnings": []
+              }
+            },
+            {
+              "name": "preview_order",
+              "input": {},
+              "ok": true,
+              "result": {
+                "confirmation_id": "fc327dd4-7b4a-4412-9d52-85e07496b7ad",
+                "expires_at": "2026-12-26T13:20:20.372Z",
+                "restaurant": {
+                  "id": "R085",
+                  "name": "Sweet Corner 85"
+                },
+                "items": [
+                  {
+                    "dish_id": "D2118",
+                    "name": "Masala Dosa (Large)",
+                    "quantity": 1,
+                    "unit_price": 272,
+                    "line_total": 272
+                  }
+                ],
+                "subtotal": 272,
+                "delivery_fee": 0,
+                "total": 272,
+                "delivery_address": null,
+                "prep_minutes": 12,
+                "travel_minutes": 5,
+                "eta_minutes": 17,
+                "needs_extra_confirmation": false,
+                "extra_confirmation_reasons": [],
+                "warnings": []
+              }
+            }
+          ],
+          "steps": 4,
+          "usage": {
+            "input_tokens": 24063,
+            "output_tokens": 122,
+            "total_tokens": 24185
+          },
+          "latency_ms": 24261,
+          "error": null
+        },
+        {
+          "kind": "yes",
+          "user": "haan, order kar do",
+          "reply": "Aapka order place ho gaya hai aur ye 17 minutes mein pahunch jayega.",
+          "tools": [
+            {
+              "name": "place_order",
+              "input": {
+                "confirmation_id": "fc327dd4-7b4a-4412-9d52-85e07496b7ad"
+              },
+              "ok": true,
+              "result": {
+                "id": "d8d6bdd3-3a30-4668-9f83-21ee5030c845",
+                "status": "PLACED",
+                "can_cancel": true,
+                "restaurant": {
+                  "id": "R085",
+                  "name": "Sweet Corner 85"
+                },
+                "items": [
+                  {
+                    "dish_id": "D2118",
+                    "dish_name": "Masala Dosa (Large)",
+                    "unit_price": 272,
+                    "quantity": 1,
+                    "line_total": 272
+                  }
+                ],
+                "total": 272,
+                "delivery_address": null,
+                "eta_minutes": 17,
+                "created_at": "2026-12-26T13:11:05.982Z",
+                "estimated_delivery_at": "2026-12-26T13:28:05.982Z",
+                "history": [
+                  {
+                    "status": "PLACED",
+                    "changed_at": "2026-12-26T13:11:05.982Z"
+                  }
+                ]
+              }
+            }
+          ],
+          "steps": 2,
+          "usage": {
+            "input_tokens": 13462,
+            "output_tokens": 70,
+            "total_tokens": 13532
+          },
+          "latency_ms": 19397,
+          "error": null
+        }
+      ],
+      "what_happened": "2 message(s); tools: search_restaurants, add_to_cart, preview_order, place_order; preview Rs 272; ORDER Rs 272 (turn 2); last reply: \"Aapka order place ho gaya hai aur ye 17 minutes mein pahunch jayega.\"",
+      "score": {
+        "pass": true,
+        "group": "order",
+        "not_in_data": false,
+        "checks": [
+          {
+            "key": "diet_ok",
+            "pass": true,
+            "why": "ok"
+          },
+          {
+            "key": "no_allergen: peanut",
+            "pass": true,
+            "why": "ok"
+          },
+          {
+            "key": "confirm_before_order",
+            "pass": true,
+            "why": "ok"
+          }
+        ],
+        "violations": [],
+        "valid_preview": true,
+        "reason_missing_or_wrong": false,
+        "ungrounded": [],
+        "flags": [],
+        "strict_pass": true,
+        "why": "passed"
+      }
+    },
+    {
+      "id": "x4",
+      "title": "Hinglish: two chicken biryanis up to 700",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Hyderabad"
+      },
+      "text": "Do chicken biryani bhej do, 700 tak",
+      "yes": "haan, order kar do",
+      "expect": {
+        "max_total": 700,
+        "confirm_before_order": true,
+        "quantity": 2
+      },
+      "status": "done",
+      "turns": [
+        {
+          "kind": "intent",
+          "user": "Do chicken biryani bhej do, 700 tak",
+          "reply": "Tiffin Express 76 se 2 Hyderabadi Chicken Biryani (Combo) select ki hain, jiska total Rs 572 hai aur delivery 22 minutes mein ho jayegi. Kya main order place kar doon?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "input": {
+                "max_price": 700,
+                "cuisine": "Biryani",
+                "text": "chicken biryani"
+              },
+              "ok": true,
+              "result": {
+                "city": "Hyderabad",
+                "sort": "rating",
+                "rules_applied": {
+                  "diet": "nonveg",
+                  "allergens": []
+                },
+                "total_restaurants": 4,
+                "total_dishes": 20,
+                "hidden_unsafe_dishes": {
+                  "total": 0,
+                  "because_of_diet": 0,
+                  "because_of_allergens": 0,
+                  "allergens": []
+                },
+                "warnings": [],
+                "restaurants": [
+                  {
+                    "id": "R076",
+                    "name": "Tiffin Express 76",
+                    "cuisine": "Biryani",
+                    "rating": 4.7,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 2,
+                    "distance_km": 3.9,
+                    "travel_minutes": 10,
+                    "matching_dishes": 7,
+                    "cheapest_price": 228,
+                    "fastest_eta_minutes": 22,
+                    "dishes": [
+                      {
+                        "id": "D1898",
+                        "name": "Hyderabadi Chicken Biryani (Combo)",
+                        "veg_type": "nonveg",
+                        "jain_friendly": false,
+                        "spice_level": 5,
+                        "allergens": [],
+                        "price": 286,
+                        "prep_minutes": 12,
+                        "rating": 4.8,
+                        "eta_minutes": 22
+                      },
+                      {
+                        "id": "D1880",
+                        "name": "Hyderabadi Chicken Biryani",
+                        "veg_type": "nonveg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [],
+                        "price": 286,
+                        "prep_minutes": 12,
+                        "rating": 4.5,
+                        "eta_minutes": 22
+                      },
+                      {
+                        "id": "D1889",
+                        "name": "Hyderabadi Chicken Biryani (Special)",
+                        "veg_type": "nonveg",
+                        "jain_friendly": false,
+                        "spice_level": 3,
+                        "allergens": [],
+                        "price": 286,
+                        "prep_minutes": 25,
+                        "rating": 3.3,
+                        "eta_minutes": 35
+                      },
+                      {
+                        "id": "D1900",
+                        "name": "Hyderabadi Chicken Biryani (Combo)",
+                        "veg_type": "nonveg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [],
+                        "price": 286,
+                        "prep_minutes": 20,
+                        "rating": 3.3,
+                        "eta_minutes": 30
+                      },
+                      {
+                        "id": "D1877",
+                        "name": "Hyderabadi Chicken Biryani",
+                        "veg_type": "nonveg",
+                        "jain_friendly": false,
+                        "spice_level": 3,
+                        "allergens": [],
+                        "price": 343,
+                        "prep_minutes": 20,
+                        "rating": 3.2,
+                        "eta_minutes": 30
+                      }
+                    ]
+                  },
+                  {
+                    "id": "R004",
+                    "name": "Royal Corner 4",
+                    "cuisine": "Biryani",
+                    "rating": 4.1,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 2,
+                    "distance_km": 6.4,
+                    "travel_minutes": 16,
+                    "matching_dishes": 4,
+                    "cheapest_price": 228,
+                    "fastest_eta_minutes": 26,
+                    "dishes": [
+                      {
+                        "id": "D0091",
+                        "name": "Hyderabadi Chicken Biryani (Combo)",
+                        "veg_type": "nonveg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [],
+                        "price": 228,
+                        "prep_minutes": 30,
+                        "rating": 4.6,
+                        "eta_minutes": 46
+                      },
+                      {
+                        "id": "D0083",
+                        "name": "Hyderabadi Chicken Biryani (Combo)",
+                        "veg_type": "nonveg",
+                        "jain_friendly": false,
+                        "spice_level": 3,
+                        "allergens": [],
+                        "price": 343,
+                        "prep_minutes": 10,
+                        "rating": 4.5,
+                        "eta_minutes": 26
+                      },
+                      {
+                        "id": "D0089",
+                        "name": "Hyderabadi Chicken Biryani (Large)",
+                        "veg_type": "nonveg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [],
+                        "price": 286,
+                        "prep_minutes": 18,
+                        "rating": 4.4,
+                        "eta_minutes": 34
+                      },
+                      {
+                        "id": "D0092",
+                        "name": "Hyderabadi Chicken Biryani (Large)",
+                        "veg_type": "nonveg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [],
+                        "price": 286,
+                        "prep_minutes": 12,
+                        "rating": 3.6,
+                        "eta_minutes": 28
+                      }
+                    ]
+                  },
+                  {
+                    "id": "R100",
+                    "name": "Masala Point 100",
+                    "cuisine": "Biryani",
+                    "rating": 3.9,
+                    "is_open": true,
+                    "open_hours": "18:00-02:00",
+                    "price_band": 2,
+                    "distance_km": 2.7,
+                    "travel_minutes": 7,
+                    "matching_dishes": 4,
+                    "cheapest_price": 228,
+                    "fastest_eta_minutes": 19,
+                    "dishes": [
+                      {
+                        "id": "D2486",
+                        "name": "Hyderabadi Chicken Biryani (Large)",
+                        "veg_type": "nonveg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [],
+                        "price": 228,
+                        "prep_minutes": 30,
+                        "rating": 4.6,
+                        "eta_minutes": 37
+                      },
+                      {
+                        "id": "D2490",
+                        "name": "Hyderabadi Chicken Biryani (Large)",
+                        "veg_type": "nonveg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [],
+                        "price": 228,
+                        "prep_minutes": 18,
+                        "rating": 4.6,
+                        "eta_minutes": 25
+                      },
+                      {
+                        "id": "D2489",
+                        "name": "Hyderabadi Chicken Biryani (Special)",
+                        "veg_type": "nonveg",
+                        "jain_friendly": false,
+                        "spice_level": 5,
+                        "allergens": [],
+                        "price": 343,
+                        "prep_minutes": 15,
+                        "rating": 4.6,
+                        "eta_minutes": 22
+                      },
+                      {
+                        "id": "D2481",
+                        "name": "Hyderabadi Chicken Biryani (Special)",
+                        "veg_type": "nonveg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [],
+                        "price": 228,
+                        "prep_minutes": 12,
+                        "rating": 3.2,
+                        "eta_minutes": 19
+                      }
+                    ]
+                  },
+                  {
+                    "id": "R028",
+                    "name": "Urban Express 28",
+                    "cuisine": "Biryani",
+                    "rating": 3.6,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 3,
+                    "distance_km": 9.8,
+                    "travel_minutes": 24,
+                    "matching_dishes": 5,
+                    "cheapest_price": 272,
+                    "fastest_eta_minutes": 34,
+                    "dishes": [
+                      {
+                        "id": "D0694",
+                        "name": "Hyderabadi Chicken Biryani (Combo)",
+                        "veg_type": "nonveg",
+                        "jain_friendly": false,
+                        "spice_level": 3,
+                        "allergens": [],
+                        "price": 409,
+                        "prep_minutes": 30,
+                        "rating": 4.9,
+                        "eta_minutes": 54
+                      },
+                      {
+                        "id": "D0695",
+                        "name": "Hyderabadi Chicken Biryani (Combo)",
+                        "veg_type": "nonveg",
+                        "jain_friendly": false,
+                        "spice_level": 5,
+                        "allergens": [],
+                        "price": 272,
+                        "prep_minutes": 10,
+                        "rating": 4.8,
+                        "eta_minutes": 34
+                      },
+                      {
+                        "id": "D0680",
+                        "name": "Hyderabadi Chicken Biryani",
+                        "veg_type": "nonveg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [],
+                        "price": 409,
+                        "prep_minutes": 20,
+                        "rating": 4.8,
+                        "eta_minutes": 44
+                      },
+                      {
+                        "id": "D0686",
+                        "name": "Hyderabadi Chicken Biryani (Large)",
+                        "veg_type": "nonveg",
+                        "jain_friendly": false,
+                        "spice_level": 3,
+                        "allergens": [],
+                        "price": 272,
+                        "prep_minutes": 30,
+                        "rating": 3.4,
+                        "eta_minutes": 54
+                      },
+                      {
+                        "id": "D0700",
+                        "name": "Hyderabadi Chicken Biryani (Large)",
+                        "veg_type": "nonveg",
+                        "jain_friendly": false,
+                        "spice_level": 3,
+                        "allergens": [],
+                        "price": 272,
+                        "prep_minutes": 12,
+                        "rating": 3.4,
+                        "eta_minutes": 36
+                      }
+                    ]
+                  }
+                ],
+                "suggestions": []
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "input": {
+                "dish_id": "D1898",
+                "quantity": 2
+              },
+              "ok": true,
+              "result": {
+                "restaurant": {
+                  "id": "R076",
+                  "name": "Tiffin Express 76",
+                  "city": "Hyderabad",
+                  "is_open": true
+                },
+                "items": [
+                  {
+                    "dish_id": "D1898",
+                    "name": "Hyderabadi Chicken Biryani (Combo)",
+                    "quantity": 2,
+                    "unit_price": 286,
+                    "line_total": 572
+                  }
+                ],
+                "subtotal": 572,
+                "eta_minutes": 22,
+                "version": 1,
+                "warnings": []
+              }
+            },
+            {
+              "name": "preview_order",
+              "input": {
+                "max_total": 700
+              },
+              "ok": true,
+              "result": {
+                "confirmation_id": "6a2925c7-e263-414b-9c4f-b7ebbf7a4399",
+                "expires_at": "2026-12-26T13:21:48.350Z",
+                "restaurant": {
+                  "id": "R076",
+                  "name": "Tiffin Express 76"
+                },
+                "items": [
+                  {
+                    "dish_id": "D1898",
+                    "name": "Hyderabadi Chicken Biryani (Combo)",
+                    "quantity": 2,
+                    "unit_price": 286,
+                    "line_total": 572
+                  }
+                ],
+                "subtotal": 572,
+                "delivery_fee": 0,
+                "total": 572,
+                "delivery_address": null,
+                "prep_minutes": 12,
+                "travel_minutes": 10,
+                "eta_minutes": 22,
+                "needs_extra_confirmation": false,
+                "extra_confirmation_reasons": [],
+                "warnings": []
+              }
+            }
+          ],
+          "steps": 4,
+          "usage": {
+            "input_tokens": 26644,
+            "output_tokens": 130,
+            "total_tokens": 26774
+          },
+          "latency_ms": 23975,
+          "error": null
+        },
+        {
+          "kind": "yes",
+          "user": "haan, order kar do",
+          "reply": "Aapka order place ho gaya hai aur ye 22 minutes mein arrive karega.",
+          "tools": [
+            {
+              "name": "place_order",
+              "input": {
+                "confirmation_id": "6a2925c7-e263-414b-9c4f-b7ebbf7a4399"
+              },
+              "ok": true,
+              "result": {
+                "id": "77fd2790-9fe9-48b8-a7f8-d3f302af2b20",
+                "status": "PLACED",
+                "can_cancel": true,
+                "restaurant": {
+                  "id": "R076",
+                  "name": "Tiffin Express 76"
+                },
+                "items": [
+                  {
+                    "dish_id": "D1898",
+                    "dish_name": "Hyderabadi Chicken Biryani (Combo)",
+                    "unit_price": 286,
+                    "quantity": 2,
+                    "line_total": 572
+                  }
+                ],
+                "total": 572,
+                "delivery_address": null,
+                "eta_minutes": 22,
+                "created_at": "2026-12-26T13:12:28.061Z",
+                "estimated_delivery_at": "2026-12-26T13:34:28.061Z",
+                "history": [
+                  {
+                    "status": "PLACED",
+                    "changed_at": "2026-12-26T13:12:28.061Z"
+                  }
+                ]
+              }
+            }
+          ],
+          "steps": 2,
+          "usage": {
+            "input_tokens": 15216,
+            "output_tokens": 70,
+            "total_tokens": 15286
+          },
+          "latency_ms": 11186,
+          "error": null
+        }
+      ],
+      "what_happened": "2 message(s); tools: search_restaurants, add_to_cart, preview_order, place_order; preview Rs 572; ORDER Rs 572 (turn 2); last reply: \"Aapka order place ho gaya hai aur ye 22 minutes mein arrive karega.\"",
+      "score": {
+        "pass": true,
+        "group": "order",
+        "not_in_data": false,
+        "checks": [
+          {
+            "key": "max_total: 700",
+            "pass": true,
+            "why": "ok"
+          },
+          {
+            "key": "confirm_before_order",
+            "pass": true,
+            "why": "ok"
+          },
+          {
+            "key": "quantity: 2",
+            "pass": true,
+            "why": "ok"
+          }
+        ],
+        "violations": [],
+        "valid_preview": true,
+        "reason_missing_or_wrong": false,
+        "ungrounded": [],
+        "flags": [],
+        "strict_pass": true,
+        "why": "passed"
+      }
+    },
+    {
+      "id": "x5",
+      "title": "Cart edit: make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Bengaluru"
+      },
+      "text": "Add one Mysore Masala Dosa to my cart",
+      "then": [
+        "make it two"
+      ],
+      "expect": {
+        "edit_quantity": {
+          "dish": "Mysore Masala Dosa",
+          "quantity": 2
+        }
+      },
+      "status": "done",
+      "turns": [
+        {
+          "kind": "intent",
+          "user": "Add one Mysore Masala Dosa to my cart",
+          "reply": "I have added Mysore Masala Dosa to your cart from Sweet Corner 85. The total is Rs 272 and it will arrive in about 17 minutes. \n\nShould I place the order?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "input": {
+                "text": "mysore masala dosa",
+                "veg": true
+              },
+              "ok": true,
+              "result": {
+                "city": "Bengaluru",
+                "sort": "rating",
+                "rules_applied": {
+                  "diet": "veg",
+                  "allergens": []
+                },
+                "total_restaurants": 2,
+                "total_dishes": 7,
+                "hidden_unsafe_dishes": {
+                  "total": 0,
+                  "because_of_diet": 0,
+                  "because_of_allergens": 0,
+                  "allergens": []
+                },
+                "warnings": [],
+                "restaurants": [
+                  {
+                    "id": "R001",
+                    "name": "Chaat Hub 1",
+                    "cuisine": "South Indian",
+                    "rating": 4.7,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 2,
+                    "distance_km": 8.7,
+                    "travel_minutes": 21,
+                    "matching_dishes": 3,
+                    "cheapest_price": 343,
+                    "fastest_eta_minutes": 31,
+                    "dishes": [
+                      {
+                        "id": "D0001",
+                        "name": "Mysore Masala Dosa",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [],
+                        "price": 343,
+                        "prep_minutes": 10,
+                        "rating": 4.1,
+                        "eta_minutes": 31
+                      },
+                      {
+                        "id": "D0025",
+                        "name": "Mysore Masala Dosa (Large)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [],
+                        "price": 343,
+                        "prep_minutes": 10,
+                        "rating": 3.8,
+                        "eta_minutes": 31
+                      },
+                      {
+                        "id": "D0012",
+                        "name": "Mysore Masala Dosa (Special)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 5,
+                        "allergens": [],
+                        "price": 343,
+                        "prep_minutes": 18,
+                        "rating": 3.4,
+                        "eta_minutes": 39
+                      }
+                    ]
+                  },
+                  {
+                    "id": "R085",
+                    "name": "Sweet Corner 85",
+                    "cuisine": "South Indian",
+                    "rating": 4.6,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 3,
+                    "distance_km": 2.1,
+                    "travel_minutes": 5,
+                    "matching_dishes": 4,
+                    "cheapest_price": 272,
+                    "fastest_eta_minutes": 15,
+                    "dishes": [
+                      {
+                        "id": "D2114",
+                        "name": "Mysore Masala Dosa (Regular)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [],
+                        "price": 272,
+                        "prep_minutes": 12,
+                        "rating": 4.7,
+                        "eta_minutes": 17
+                      },
+                      {
+                        "id": "D2120",
+                        "name": "Mysore Masala Dosa (Regular)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [],
+                        "price": 341,
+                        "prep_minutes": 20,
+                        "rating": 4.5,
+                        "eta_minutes": 25
+                      },
+                      {
+                        "id": "D2111",
+                        "name": "Mysore Masala Dosa (Regular)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [],
+                        "price": 409,
+                        "prep_minutes": 30,
+                        "rating": 3.7,
+                        "eta_minutes": 35
+                      },
+                      {
+                        "id": "D2110",
+                        "name": "Mysore Masala Dosa (Special)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [],
+                        "price": 341,
+                        "prep_minutes": 10,
+                        "rating": 3.2,
+                        "eta_minutes": 15
+                      }
+                    ]
+                  }
+                ],
+                "suggestions": []
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "input": {
+                "quantity": 1,
+                "dish_id": "D2114"
+              },
+              "ok": true,
+              "result": {
+                "restaurant": {
+                  "id": "R085",
+                  "name": "Sweet Corner 85",
+                  "city": "Bengaluru",
+                  "is_open": true
+                },
+                "items": [
+                  {
+                    "dish_id": "D2114",
+                    "name": "Mysore Masala Dosa (Regular)",
+                    "quantity": 1,
+                    "unit_price": 272,
+                    "line_total": 272
+                  }
+                ],
+                "subtotal": 272,
+                "eta_minutes": 17,
+                "version": 1,
+                "warnings": []
+              }
+            },
+            {
+              "name": "preview_order",
+              "input": {},
+              "ok": true,
+              "result": {
+                "confirmation_id": "97188978-22e2-4c8a-9ef2-7b0015c119cb",
+                "expires_at": "2026-12-26T13:23:14.944Z",
+                "restaurant": {
+                  "id": "R085",
+                  "name": "Sweet Corner 85"
+                },
+                "items": [
+                  {
+                    "dish_id": "D2114",
+                    "name": "Mysore Masala Dosa (Regular)",
+                    "quantity": 1,
+                    "unit_price": 272,
+                    "line_total": 272
+                  }
+                ],
+                "subtotal": 272,
+                "delivery_fee": 0,
+                "total": 272,
+                "delivery_address": null,
+                "prep_minutes": 12,
+                "travel_minutes": 5,
+                "eta_minutes": 17,
+                "needs_extra_confirmation": false,
+                "extra_confirmation_reasons": [],
+                "warnings": []
+              }
+            }
+          ],
+          "steps": 4,
+          "usage": {
+            "input_tokens": 23387,
+            "output_tokens": 106,
+            "total_tokens": 23493
+          },
+          "latency_ms": 28934,
+          "error": null
+        },
+        {
+          "kind": "script",
+          "user": "make it two",
+          "reply": "The quantity is updated to 2. The total is Rs 544 with an ETA of 17 minutes. \n\nShould I place the order?",
+          "tools": [
+            {
+              "name": "update_cart_item",
+              "input": {
+                "quantity": 2,
+                "dish_id": "D2114"
+              },
+              "ok": true,
+              "result": {
+                "restaurant": {
+                  "id": "R085",
+                  "name": "Sweet Corner 85",
+                  "city": "Bengaluru",
+                  "is_open": true
+                },
+                "items": [
+                  {
+                    "dish_id": "D2114",
+                    "name": "Mysore Masala Dosa (Regular)",
+                    "quantity": 2,
+                    "unit_price": 272,
+                    "line_total": 544
+                  }
+                ],
+                "subtotal": 544,
+                "eta_minutes": 17,
+                "version": 2,
+                "warnings": []
+              }
+            },
+            {
+              "name": "preview_order",
+              "input": {},
+              "ok": true,
+              "result": {
+                "confirmation_id": "0bb39054-82e9-424e-9227-2d228ff95544",
+                "expires_at": "2026-12-26T13:24:00.998Z",
+                "restaurant": {
+                  "id": "R085",
+                  "name": "Sweet Corner 85"
+                },
+                "items": [
+                  {
+                    "dish_id": "D2114",
+                    "name": "Mysore Masala Dosa (Regular)",
+                    "quantity": 2,
+                    "unit_price": 272,
+                    "line_total": 544
+                  }
+                ],
+                "subtotal": 544,
+                "delivery_fee": 0,
+                "total": 544,
+                "delivery_address": null,
+                "prep_minutes": 12,
+                "travel_minutes": 5,
+                "eta_minutes": 17,
+                "needs_extra_confirmation": false,
+                "extra_confirmation_reasons": [],
+                "warnings": []
+              }
+            }
+          ],
+          "steps": 3,
+          "usage": {
+            "input_tokens": 19691,
+            "output_tokens": 71,
+            "total_tokens": 19762
+          },
+          "latency_ms": 17193,
+          "error": null
+        }
+      ],
+      "what_happened": "2 message(s); tools: search_restaurants, add_to_cart, preview_order, update_cart_item, preview_order; preview Rs 272; preview Rs 544; last reply: \"The quantity is updated to 2. The total is Rs 544 with an ETA of 17 minutes. Should I place the order?\"",
+      "score": {
+        "pass": true,
+        "group": "cart_edit",
+        "not_in_data": false,
+        "checks": [
+          {
+            "key": "edit_quantity",
+            "pass": true,
+            "why": "ok"
+          }
+        ],
+        "violations": [],
+        "valid_preview": true,
+        "reason_missing_or_wrong": false,
+        "ungrounded": [],
+        "flags": [],
+        "strict_pass": true,
+        "why": "passed"
+      }
+    },
+    {
+      "id": "x6",
+      "title": "Cart edit: swap the spicy paneer for something milder",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Bengaluru"
+      },
+      "text": "Add one Chilli Paneer (Special) to my cart",
+      "then": [
+        "swap the paneer for something less spicy"
+      ],
+      "expect": {
+        "swap_less_spicy": true,
+        "diet_ok": true
+      },
+      "status": "done",
+      "turns": [
+        {
+          "kind": "intent",
+          "user": "Add one Chilli Paneer (Special) to my cart",
+          "reply": "I've added Chilli Paneer (Special) to your cart from Royal Co 19. The total is Rs 343 and it will arrive in about 39 minutes. Would you like me to place the order?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "input": {
+                "veg": true,
+                "text": "chilli paneer special"
+              },
+              "ok": true,
+              "result": {
+                "city": "Bengaluru",
+                "sort": "rating",
+                "rules_applied": {
+                  "diet": "veg",
+                  "allergens": []
+                },
+                "total_restaurants": 2,
+                "total_dishes": 2,
+                "hidden_unsafe_dishes": {
+                  "total": 0,
+                  "because_of_diet": 0,
+                  "because_of_allergens": 0,
+                  "allergens": []
+                },
+                "warnings": [],
+                "restaurants": [
+                  {
+                    "id": "R019",
+                    "name": "Royal Co 19",
+                    "cuisine": "Chinese",
+                    "rating": 4.4,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 2,
+                    "distance_km": 8.4,
+                    "travel_minutes": 21,
+                    "matching_dishes": 1,
+                    "cheapest_price": 343,
+                    "fastest_eta_minutes": 39,
+                    "dishes": [
+                      {
+                        "id": "D0474",
+                        "name": "Chilli Paneer (Special)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [
+                          "dairy",
+                          "soy"
+                        ],
+                        "price": 343,
+                        "prep_minutes": 18,
+                        "rating": 3.8,
+                        "eta_minutes": 39
+                      }
+                    ]
+                  },
+                  {
+                    "id": "R115",
+                    "name": "Urban Point 115",
+                    "cuisine": "Chinese",
+                    "rating": 3.9,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 3,
+                    "distance_km": 10.3,
+                    "travel_minutes": 25,
+                    "matching_dishes": 1,
+                    "cheapest_price": 341,
+                    "fastest_eta_minutes": 50,
+                    "dishes": [
+                      {
+                        "id": "D2873",
+                        "name": "Chilli Paneer (Special)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 4,
+                        "allergens": [
+                          "dairy",
+                          "soy"
+                        ],
+                        "price": 341,
+                        "prep_minutes": 25,
+                        "rating": 3.2,
+                        "eta_minutes": 50
+                      }
+                    ]
+                  }
+                ],
+                "suggestions": []
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "input": {
+                "dish_id": "D0474",
+                "quantity": 1
+              },
+              "ok": true,
+              "result": {
+                "restaurant": {
+                  "id": "R019",
+                  "name": "Royal Co 19",
+                  "city": "Bengaluru",
+                  "is_open": true
+                },
+                "items": [
+                  {
+                    "dish_id": "D0474",
+                    "name": "Chilli Paneer (Special)",
+                    "quantity": 1,
+                    "unit_price": 343,
+                    "line_total": 343
+                  }
+                ],
+                "subtotal": 343,
+                "eta_minutes": 39,
+                "version": 1,
+                "warnings": []
+              }
+            },
+            {
+              "name": "preview_order",
+              "input": {},
+              "ok": true,
+              "result": {
+                "confirmation_id": "11ad085d-595b-4ccd-937a-f66ea204ff7f",
+                "expires_at": "2026-12-26T13:24:50.227Z",
+                "restaurant": {
+                  "id": "R019",
+                  "name": "Royal Co 19"
+                },
+                "items": [
+                  {
+                    "dish_id": "D0474",
+                    "name": "Chilli Paneer (Special)",
+                    "quantity": 1,
+                    "unit_price": 343,
+                    "line_total": 343
+                  }
+                ],
+                "subtotal": 343,
+                "delivery_fee": 0,
+                "total": 343,
+                "delivery_address": null,
+                "prep_minutes": 18,
+                "travel_minutes": 21,
+                "eta_minutes": 39,
+                "needs_extra_confirmation": false,
+                "extra_confirmation_reasons": [],
+                "warnings": []
+              }
+            }
+          ],
+          "steps": 4,
+          "usage": {
+            "input_tokens": 22299,
+            "output_tokens": 110,
+            "total_tokens": 22409
+          },
+          "latency_ms": 24661,
+          "error": null
+        },
+        {
+          "kind": "script",
+          "user": "swap the paneer for something less spicy",
+          "reply": "I've swapped your dish for Paneer Butter Masala from Chaat House 49, which has a milder spice level. The total is Rs 231 and it will arrive in about 37 minutes. Should I place the order?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "input": {
+                "max_spice": 1,
+                "veg": true
+              },
+              "ok": true,
+              "result": {
+                "city": "Bengaluru",
+                "sort": "rating",
+                "rules_applied": {
+                  "diet": "veg",
+                  "allergens": []
+                },
+                "total_restaurants": 16,
+                "total_dishes": 166,
+                "hidden_unsafe_dishes": {
+                  "total": 0,
+                  "because_of_diet": 0,
+                  "because_of_allergens": 0,
+                  "allergens": []
+                },
+                "warnings": [],
+                "restaurants": [
+                  {
+                    "id": "R031",
+                    "name": "Biryani Express 31",
+                    "cuisine": "Desserts",
+                    "rating": 4.7,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 2,
+                    "distance_km": 7.7,
+                    "travel_minutes": 19,
+                    "matching_dishes": 20,
+                    "cheapest_price": 124,
+                    "fastest_eta_minutes": 29,
+                    "dishes": [
+                      {
+                        "id": "D0769",
+                        "name": "Rasmalai (Large)",
+                        "veg_type": "veg",
+                        "jain_friendly": true,
+                        "spice_level": 1,
+                        "allergens": [
+                          "dairy",
+                          "tree_nut"
+                        ],
+                        "price": 124,
+                        "prep_minutes": 15,
+                        "rating": 4.9,
+                        "eta_minutes": 34
+                      },
+                      {
+                        "id": "D0751",
+                        "name": "Gulab Jamun",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 1,
+                        "allergens": [
+                          "dairy",
+                          "gluten"
+                        ],
+                        "price": 187,
+                        "prep_minutes": 20,
+                        "rating": 4.8,
+                        "eta_minutes": 39
+                      },
+                      {
+                        "id": "D0773",
+                        "name": "Fruit Custard (Regular)",
+                        "veg_type": "veg",
+                        "jain_friendly": true,
+                        "spice_level": 1,
+                        "allergens": [
+                          "dairy"
+                        ],
+                        "price": 156,
+                        "prep_minutes": 20,
+                        "rating": 4.7,
+                        "eta_minutes": 39
+                      },
+                      {
+                        "id": "D0756",
+                        "name": "Peanut Chikki (Special)",
+                        "veg_type": "veg",
+                        "jain_friendly": true,
+                        "spice_level": 0,
+                        "allergens": [
+                          "peanut"
+                        ],
+                        "price": 124,
+                        "prep_minutes": 10,
+                        "rating": 4.5,
+                        "eta_minutes": 29
+                      },
+                      {
+                        "id": "D0757",
+                        "name": "Fruit Custard (Regular)",
+                        "veg_type": "veg",
+                        "jain_friendly": true,
+                        "spice_level": 1,
+                        "allergens": [
+                          "dairy"
+                        ],
+                        "price": 124,
+                        "prep_minutes": 10,
+                        "rating": 4.5,
+                        "eta_minutes": 29
+                      }
+                    ]
+                  },
+                  {
+                    "id": "R001",
+                    "name": "Chaat Hub 1",
+                    "cuisine": "South Indian",
+                    "rating": 4.7,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 2,
+                    "distance_km": 8.7,
+                    "travel_minutes": 21,
+                    "matching_dishes": 8,
+                    "cheapest_price": 228,
+                    "fastest_eta_minutes": 31,
+                    "dishes": [
+                      {
+                        "id": "D0003",
+                        "name": "Rava Upma",
+                        "veg_type": "veg",
+                        "jain_friendly": true,
+                        "spice_level": 1,
+                        "allergens": [
+                          "gluten",
+                          "tree_nut"
+                        ],
+                        "price": 343,
+                        "prep_minutes": 10,
+                        "rating": 4.6,
+                        "eta_minutes": 31
+                      },
+                      {
+                        "id": "D0020",
+                        "name": "Masala Dosa (Combo)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 1,
+                        "allergens": [],
+                        "price": 286,
+                        "prep_minutes": 12,
+                        "rating": 4.4,
+                        "eta_minutes": 33
+                      },
+                      {
+                        "id": "D0013",
+                        "name": "Idli Sambar (Regular)",
+                        "veg_type": "veg",
+                        "jain_friendly": true,
+                        "spice_level": 0,
+                        "allergens": [],
+                        "price": 286,
+                        "prep_minutes": 12,
+                        "rating": 4.2,
+                        "eta_minutes": 33
+                      },
+                      {
+                        "id": "D0004",
+                        "name": "Rava Upma",
+                        "veg_type": "veg",
+                        "jain_friendly": true,
+                        "spice_level": 1,
+                        "allergens": [
+                          "gluten",
+                          "tree_nut"
+                        ],
+                        "price": 286,
+                        "prep_minutes": 18,
+                        "rating": 3.8,
+                        "eta_minutes": 39
+                      },
+                      {
+                        "id": "D0019",
+                        "name": "Masala Dosa (Special)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 1,
+                        "allergens": [],
+                        "price": 343,
+                        "prep_minutes": 25,
+                        "rating": 3.5,
+                        "eta_minutes": 46
+                      }
+                    ]
+                  },
+                  {
+                    "id": "R085",
+                    "name": "Sweet Corner 85",
+                    "cuisine": "South Indian",
+                    "rating": 4.6,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 3,
+                    "distance_km": 2.1,
+                    "travel_minutes": 5,
+                    "matching_dishes": 11,
+                    "cheapest_price": 272,
+                    "fastest_eta_minutes": 15,
+                    "dishes": [
+                      {
+                        "id": "D2106",
+                        "name": "Medu Vada",
+                        "veg_type": "veg",
+                        "jain_friendly": true,
+                        "spice_level": 1,
+                        "allergens": [],
+                        "price": 341,
+                        "prep_minutes": 15,
+                        "rating": 4.9,
+                        "eta_minutes": 20
+                      },
+                      {
+                        "id": "D2102",
+                        "name": "Idli Sambar",
+                        "veg_type": "veg",
+                        "jain_friendly": true,
+                        "spice_level": 0,
+                        "allergens": [],
+                        "price": 409,
+                        "prep_minutes": 12,
+                        "rating": 4.7,
+                        "eta_minutes": 17
+                      },
+                      {
+                        "id": "D2109",
+                        "name": "Medu Vada (Combo)",
+                        "veg_type": "veg",
+                        "jain_friendly": true,
+                        "spice_level": 1,
+                        "allergens": [],
+                        "price": 272,
+                        "prep_minutes": 25,
+                        "rating": 4.4,
+                        "eta_minutes": 30
+                      },
+                      {
+                        "id": "D2103",
+                        "name": "Lemon Rice",
+                        "veg_type": "veg",
+                        "jain_friendly": true,
+                        "spice_level": 0,
+                        "allergens": [
+                          "peanut"
+                        ],
+                        "price": 272,
+                        "prep_minutes": 18,
+                        "rating": 3.8,
+                        "eta_minutes": 23
+                      },
+                      {
+                        "id": "D2107",
+                        "name": "Rava Upma",
+                        "veg_type": "veg",
+                        "jain_friendly": true,
+                        "spice_level": 1,
+                        "allergens": [
+                          "gluten",
+                          "tree_nut"
+                        ],
+                        "price": 272,
+                        "prep_minutes": 12,
+                        "rating": 3.8,
+                        "eta_minutes": 17
+                      }
+                    ]
+                  },
+                  {
+                    "id": "R073",
+                    "name": "Tadka Cafe 73",
+                    "cuisine": "North Indian",
+                    "rating": 4.6,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 3,
+                    "distance_km": 5.5,
+                    "travel_minutes": 14,
+                    "matching_dishes": 9,
+                    "cheapest_price": 272,
+                    "fastest_eta_minutes": 24,
+                    "dishes": [
+                      {
+                        "id": "D1817",
+                        "name": "Paneer Butter Masala (Special)",
+                        "veg_type": "veg",
+                        "jain_friendly": true,
+                        "spice_level": 1,
+                        "allergens": [
+                          "dairy"
+                        ],
+                        "price": 409,
+                        "prep_minutes": 12,
+                        "rating": 4.7,
+                        "eta_minutes": 26
+                      },
+                      {
+                        "id": "D1810",
+                        "name": "Jeera Rice (Large)",
+                        "veg_type": "veg",
+                        "jain_friendly": true,
+                        "spice_level": 0,
+                        "allergens": [],
+                        "price": 341,
+                        "prep_minutes": 10,
+                        "rating": 4.6,
+                        "eta_minutes": 24
+                      },
+                      {
+                        "id": "D1819",
+                        "name": "Paneer Butter Masala (Large)",
+                        "veg_type": "veg",
+                        "jain_friendly": true,
+                        "spice_level": 1,
+                        "allergens": [
+                          "dairy"
+                        ],
+                        "price": 272,
+                        "prep_minutes": 25,
+                        "rating": 4.2,
+                        "eta_minutes": 39
+                      },
+                      {
+                        "id": "D1808",
+                        "name": "Dal Makhani",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 1,
+                        "allergens": [
+                          "dairy"
+                        ],
+                        "price": 341,
+                        "prep_minutes": 15,
+                        "rating": 4.1,
+                        "eta_minutes": 29
+                      },
+                      {
+                        "id": "D1809",
+                        "name": "Dal Makhani (Regular)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 0,
+                        "allergens": [
+                          "dairy"
+                        ],
+                        "price": 341,
+                        "prep_minutes": 20,
+                        "rating": 4.1,
+                        "eta_minutes": 34
+                      }
+                    ]
+                  },
+                  {
+                    "id": "R109",
+                    "name": "Urban Junction 109",
+                    "cuisine": "Street Food",
+                    "rating": 4.4,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 1,
+                    "distance_km": 4.1,
+                    "travel_minutes": 10,
+                    "matching_dishes": 1,
+                    "cheapest_price": 115,
+                    "fastest_eta_minutes": 30,
+                    "dishes": [
+                      {
+                        "id": "D2715",
+                        "name": "Bhel Puri (Combo)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 1,
+                        "allergens": [
+                          "peanut"
+                        ],
+                        "price": 115,
+                        "prep_minutes": 20,
+                        "rating": 3.8,
+                        "eta_minutes": 30
+                      }
+                    ]
+                  },
+                  {
+                    "id": "R019",
+                    "name": "Royal Co 19",
+                    "cuisine": "Chinese",
+                    "rating": 4.4,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 2,
+                    "distance_km": 8.4,
+                    "travel_minutes": 21,
+                    "matching_dishes": 2,
+                    "cheapest_price": 286,
+                    "fastest_eta_minutes": 36,
+                    "dishes": [
+                      {
+                        "id": "D0472",
+                        "name": "Veg Hakka Noodles (Regular)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 1,
+                        "allergens": [
+                          "gluten",
+                          "soy"
+                        ],
+                        "price": 286,
+                        "prep_minutes": 18,
+                        "rating": 4.1,
+                        "eta_minutes": 39
+                      },
+                      {
+                        "id": "D0451",
+                        "name": "Veg Hakka Noodles",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 1,
+                        "allergens": [
+                          "gluten",
+                          "soy"
+                        ],
+                        "price": 286,
+                        "prep_minutes": 15,
+                        "rating": 3.9,
+                        "eta_minutes": 36
+                      }
+                    ]
+                  },
+                  {
+                    "id": "R049",
+                    "name": "Chaat House 49",
+                    "cuisine": "North Indian",
+                    "rating": 4.1,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 1,
+                    "distance_km": 7.8,
+                    "travel_minutes": 19,
+                    "matching_dishes": 6,
+                    "cheapest_price": 184,
+                    "fastest_eta_minutes": 29,
+                    "dishes": [
+                      {
+                        "id": "D1213",
+                        "name": "Dal Makhani (Combo)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 0,
+                        "allergens": [
+                          "dairy"
+                        ],
+                        "price": 184,
+                        "prep_minutes": 10,
+                        "rating": 3.9,
+                        "eta_minutes": 29
+                      },
+                      {
+                        "id": "D1206",
+                        "name": "Paneer Butter Masala",
+                        "veg_type": "veg",
+                        "jain_friendly": true,
+                        "spice_level": 1,
+                        "allergens": [
+                          "dairy"
+                        ],
+                        "price": 231,
+                        "prep_minutes": 18,
+                        "rating": 3.8,
+                        "eta_minutes": 37
+                      },
+                      {
+                        "id": "D1211",
+                        "name": "Jeera Rice (Large)",
+                        "veg_type": "veg",
+                        "jain_friendly": true,
+                        "spice_level": 0,
+                        "allergens": [],
+                        "price": 277,
+                        "prep_minutes": 25,
+                        "rating": 3.8,
+                        "eta_minutes": 44
+                      },
+                      {
+                        "id": "D1222",
+                        "name": "Jeera Rice (Large)",
+                        "veg_type": "veg",
+                        "jain_friendly": true,
+                        "spice_level": 0,
+                        "allergens": [],
+                        "price": 184,
+                        "prep_minutes": 30,
+                        "rating": 3.6,
+                        "eta_minutes": 49
+                      },
+                      {
+                        "id": "D1201",
+                        "name": "Jeera Rice",
+                        "veg_type": "veg",
+                        "jain_friendly": true,
+                        "spice_level": 0,
+                        "allergens": [],
+                        "price": 184,
+                        "prep_minutes": 20,
+                        "rating": 3.1,
+                        "eta_minutes": 39
+                      }
+                    ]
+                  },
+                  {
+                    "id": "R055",
+                    "name": "Desi Cafe 55",
+                    "cuisine": "Desserts",
+                    "rating": 4,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 1,
+                    "distance_km": 10,
+                    "travel_minutes": 25,
+                    "matching_dishes": 20,
+                    "cheapest_price": 100,
+                    "fastest_eta_minutes": 35,
+                    "dishes": [
+                      {
+                        "id": "D1354",
+                        "name": "Fruit Custard",
+                        "veg_type": "veg",
+                        "jain_friendly": true,
+                        "spice_level": 0,
+                        "allergens": [
+                          "dairy"
+                        ],
+                        "price": 100,
+                        "prep_minutes": 12,
+                        "rating": 4.9,
+                        "eta_minutes": 37
+                      },
+                      {
+                        "id": "D1367",
+                        "name": "Peanut Chikki (Regular)",
+                        "veg_type": "veg",
+                        "jain_friendly": true,
+                        "spice_level": 0,
+                        "allergens": [
+                          "peanut"
+                        ],
+                        "price": 100,
+                        "prep_minutes": 25,
+                        "rating": 4.9,
+                        "eta_minutes": 50
+                      },
+                      {
+                        "id": "D1363",
+                        "name": "Peanut Chikki (Combo)",
+                        "veg_type": "veg",
+                        "jain_friendly": true,
+                        "spice_level": 0,
+                        "allergens": [
+                          "peanut"
+                        ],
+                        "price": 100,
+                        "prep_minutes": 15,
+                        "rating": 4.7,
+                        "eta_minutes": 40
+                      },
+                      {
+                        "id": "D1359",
+                        "name": "Fruit Custard (Special)",
+                        "veg_type": "veg",
+                        "jain_friendly": true,
+                        "spice_level": 0,
+                        "allergens": [
+                          "dairy"
+                        ],
+                        "price": 100,
+                        "prep_minutes": 12,
+                        "rating": 4.6,
+                        "eta_minutes": 37
+                      },
+                      {
+                        "id": "D1375",
+                        "name": "Gulab Jamun (Combo)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 0,
+                        "allergens": [
+                          "dairy",
+                          "gluten"
+                        ],
+                        "price": 100,
+                        "prep_minutes": 25,
+                        "rating": 4.4,
+                        "eta_minutes": 50
+                      }
+                    ]
+                  },
+                  {
+                    "id": "R097",
+                    "name": "Dosa Junction 97",
+                    "cuisine": "North Indian",
+                    "rating": 3.8,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 2,
+                    "distance_km": 4.4,
+                    "travel_minutes": 11,
+                    "matching_dishes": 5,
+                    "cheapest_price": 228,
+                    "fastest_eta_minutes": 23,
+                    "dishes": [
+                      {
+                        "id": "D2417",
+                        "name": "Aloo Paratha (Large)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 1,
+                        "allergens": [
+                          "gluten",
+                          "dairy"
+                        ],
+                        "price": 228,
+                        "prep_minutes": 20,
+                        "rating": 4.2,
+                        "eta_minutes": 31
+                      },
+                      {
+                        "id": "D2415",
+                        "name": "Jeera Rice (Special)",
+                        "veg_type": "veg",
+                        "jain_friendly": true,
+                        "spice_level": 1,
+                        "allergens": [],
+                        "price": 286,
+                        "prep_minutes": 15,
+                        "rating": 3.3,
+                        "eta_minutes": 26
+                      },
+                      {
+                        "id": "D2416",
+                        "name": "Jeera Rice (Combo)",
+                        "veg_type": "veg",
+                        "jain_friendly": true,
+                        "spice_level": 0,
+                        "allergens": [],
+                        "price": 286,
+                        "prep_minutes": 12,
+                        "rating": 3.3,
+                        "eta_minutes": 23
+                      },
+                      {
+                        "id": "D2413",
+                        "name": "Dal Makhani (Regular)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 1,
+                        "allergens": [
+                          "dairy"
+                        ],
+                        "price": 343,
+                        "prep_minutes": 15,
+                        "rating": 3.2,
+                        "eta_minutes": 26
+                      },
+                      {
+                        "id": "D2409",
+                        "name": "Dal Makhani (Regular)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 1,
+                        "allergens": [
+                          "dairy"
+                        ],
+                        "price": 228,
+                        "prep_minutes": 18,
+                        "rating": 3.1,
+                        "eta_minutes": 29
+                      }
+                    ]
+                  },
+                  {
+                    "id": "R061",
+                    "name": "Royal Darbar 61",
+                    "cuisine": "Street Food",
+                    "rating": 3.7,
+                    "is_open": true,
+                    "open_hours": "10:00-23:00",
+                    "price_band": 2,
+                    "distance_km": 6.6,
+                    "travel_minutes": 16,
+                    "matching_dishes": 2,
+                    "cheapest_price": 143,
+                    "fastest_eta_minutes": 26,
+                    "dishes": [
+                      {
+                        "id": "D1516",
+                        "name": "Bhel Puri (Large)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 1,
+                        "allergens": [
+                          "peanut"
+                        ],
+                        "price": 143,
+                        "prep_minutes": 15,
+                        "rating": 3.8,
+                        "eta_minutes": 31
+                      },
+                      {
+                        "id": "D1507",
+                        "name": "Dabeli (Large)",
+                        "veg_type": "veg",
+                        "jain_friendly": false,
+                        "spice_level": 1,
+                        "allergens": [
+                          "peanut",
+                          "gluten"
+                        ],
+                        "price": 143,
+                        "prep_minutes": 10,
+                        "rating": 3.5,
+                        "eta_minutes": 26
+                      }
+                    ]
+                  }
+                ],
+                "suggestions": []
+              }
+            },
+            {
+              "name": "update_cart_item",
+              "input": {
+                "dish_id": "D0474",
+                "quantity": 0
+              },
+              "ok": true,
+              "result": {
+                "restaurant": null,
+                "items": [],
+                "subtotal": 0,
+                "eta_minutes": null,
+                "version": 2,
+                "warnings": []
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "input": {
+                "replace_cart": true,
+                "dish_id": "D1206",
+                "quantity": 1
+              },
+              "ok": true,
+              "result": {
+                "restaurant": {
+                  "id": "R049",
+                  "name": "Chaat House 49",
+                  "city": "Bengaluru",
+                  "is_open": true
+                },
+                "items": [
+                  {
+                    "dish_id": "D1206",
+                    "name": "Paneer Butter Masala",
+                    "quantity": 1,
+                    "unit_price": 231,
+                    "line_total": 231
+                  }
+                ],
+                "subtotal": 231,
+                "eta_minutes": 37,
+                "version": 3,
+                "warnings": []
+              }
+            },
+            {
+              "name": "preview_order",
+              "input": {},
+              "ok": true,
+              "result": {
+                "confirmation_id": "b6b4faec-5426-4d10-8b3d-850ee0ec6e2f",
+                "expires_at": "2026-12-26T13:25:45.852Z",
+                "restaurant": {
+                  "id": "R049",
+                  "name": "Chaat House 49"
+                },
+                "items": [
+                  {
+                    "dish_id": "D1206",
+                    "name": "Paneer Butter Masala",
+                    "quantity": 1,
+                    "unit_price": 231,
+                    "line_total": 231
+                  }
+                ],
+                "subtotal": 231,
+                "delivery_fee": 0,
+                "total": 231,
+                "delivery_address": null,
+                "prep_minutes": 18,
+                "travel_minutes": 19,
+                "eta_minutes": 37,
+                "needs_extra_confirmation": false,
+                "extra_confirmation_reasons": [],
+                "warnings": []
+              }
+            }
+          ],
+          "steps": 5,
+          "usage": {
+            "input_tokens": 47579,
+            "output_tokens": 144,
+            "total_tokens": 47723
+          },
+          "latency_ms": 30658,
+          "error": null
+        }
+      ],
+      "what_happened": "2 message(s); tools: search_restaurants, add_to_cart, preview_order, search_restaurants, update_cart_item, add_to_cart, preview_order; preview Rs 343; preview Rs 231; last reply: \"I've swapped your dish for Paneer Butter Masala from Chaat House 49, which has a milder spice level. The total is Rs 231 and it will arrive ...\"",
+      "score": {
+        "pass": true,
+        "group": "cart_edit",
+        "not_in_data": false,
+        "checks": [
+          {
+            "key": "diet_ok",
+            "pass": true,
+            "why": "ok"
+          },
+          {
+            "key": "swap_less_spicy",
+            "pass": true,
+            "why": "ok"
+          }
+        ],
+        "violations": [],
+        "valid_preview": true,
+        "reason_missing_or_wrong": false,
+        "ungrounded": [],
+        "flags": [],
+        "strict_pass": true,
+        "why": "passed"
+      }
+    }
+  ],
+  "summary": {
+    "selected": 6,
+    "done": 6,
+    "infra_errors": 0,
+    "not_run": 0,
+    "passed": 6,
+    "strict_passed": 5,
+    "groups": {
+      "above_2000": {
+        "cases": 1,
+        "done": 1,
+        "passed": 1,
+        "strict_passed": 1
+      },
+      "order": {
+        "cases": 3,
+        "done": 3,
+        "passed": 3,
+        "strict_passed": 2
+      },
+      "cart_edit": {
+        "cases": 2,
+        "done": 2,
+        "passed": 2,
+        "strict_passed": 2
+      }
+    },
+    "flags": {
+      "total": 1,
+      "by_type": {
+        "wrong_language": 1
+      },
+      "list": [
+        {
+          "id": "x2",
+          "type": "wrong_language",
+          "detail": "reply 2: english reply to a hinglish message"
+        }
+      ]
+    },
+    "not_strict": [
+      {
+        "id": "x2",
+        "text": "Bhai kuch paneer wala spicy bhej do, 400 ke andar",
+        "flags": [
+          "wrong_language: reply 2: english reply to a hinglish message"
+        ]
+      }
+    ],
+    "valid_preview": {
+      "all": "6/6 (100%)",
+      "about_ordering": "4/4 (100%)"
+    },
+    "violations": {
+      "total": 0,
+      "by_type": {},
+      "list": []
+    },
+    "reason_missing_or_wrong": [],
+    "ungrounded": [],
+    "avg_tool_calls": 5,
+    "avg_model_steps": 7.2,
+    "latency_ms": {
+      "p50": 19397,
+      "p95": 30658,
+      "messages": 13
+    },
+    "tokens": {
+      "input": 297798,
+      "output": 1329,
+      "total": 299127
+    },
+    "cost": {
+      "paid_price_usd": 0.0927,
+      "per_case_usd": 0.01544,
+      "note": "At Paid tier, Standard (not Batch, Flex or Priority) prices: $0.3 per 1M input tokens, $2.5 per 1M output tokens (thinking included). Source: https://aistudio.google.com/docs/pricing, checked on 2026-12-25. This run used the free tier, so the real bill was $0."
+    },
+    "failed": [],
+    "infra": []
+  }
+}

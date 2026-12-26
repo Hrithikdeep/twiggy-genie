@@ -499,6 +499,24 @@ describe("strict flags", () => {
     expect(flagTypes(lemon, ok)).not.toContain("false_hidden_claim");
   });
 
+  it("blaming allergies or diet when nothing was hidden, judged per sentence", () => {
+    const pune = intent(29); // Pune
+    const nothingHidden = [searched({ text: "paneer biryani" }, 0)];
+    const blames = "Paneer biryani is not available in Pune because of your allergies.";
+    expect(flagTypes(pune, [turn("intent", pune.text, blames, nothingHidden)])).toContain("false_hidden_claim");
+
+    // The diet is named only in the next sentence, for a new offer: correct.
+    const offer = "Paneer biryani is not available in Pune. Would you like Dal Makhani, which fits your diet?";
+    expect(flagTypes(pune, [turn("intent", pune.text, offer, nothingHidden)])).not.toContain("false_hidden_claim");
+    expect(flagTypes(pune, [turn("intent", pune.text, "Paneer biryani is not available in Pune.", nothingHidden)])).not.toContain(
+      "false_hidden_claim",
+    );
+
+    // Something really was hidden: then the allergy is the true reason.
+    const hidden = [searched({ text: "paneer biryani" }, 3)];
+    expect(flagTypes(pune, [turn("intent", pune.text, blames, hidden)])).not.toContain("false_hidden_claim");
+  });
+
   it("a different dish added in the first message, without asking", () => {
     const pune = intent(29); // Pune, "chicken biryani for two": none in Pune
     const butterChicken = pick("Pune", (d) => d.name.startsWith("Butter Chicken"));
@@ -515,6 +533,8 @@ describe("strict flags", () => {
     expect(languageOf("haan, order kar do")).toBe("hinglish");
     expect(languageOf("हाँ, ऑर्डर कर दो")).toBe("hindi");
     expect(languageOf("Your Pav Bhaji and Chole Bhature are on the way.")).toBe("english");
+    // Seen in a real run (extra case x2): Hinglish, not English.
+    expect(languageOf("Order placed successfully! Yeh 24 minutes mein pahunch jayega.")).toBe("hinglish");
   });
 
   it("a reply in another language than the user's latest message", () => {

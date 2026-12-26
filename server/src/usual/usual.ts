@@ -123,5 +123,3 @@ export async function getMyUsual(db: Db, userId: number, chat: ChatRules = {}) {
     problems,
   };
 }
-
-export type UsualResult = Awaited<ReturnType<typeof getMyUsual>>;

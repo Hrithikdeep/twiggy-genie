@@ -74,7 +74,7 @@ export type GuestGroup = {
   total: number;
   order: { status: OrderStatus; history: Order["history"]; eta_minutes: number; estimated_delivery_at: string } | null;
 };
-export type GroupMenu = {
+export type GroupMenuData = {
   dishes: { id: string; name: string; veg_type: string; spice_level: number; price: number; allowed: boolean; reasons: string[] }[];
 };
 export type GroupLink = {
@@ -100,7 +100,7 @@ export type GroupPreview = {
 };
 
 // GET /api/usual: the user's usual (a dish ordered at least twice) or last order.
-export type UsualItem = { dish_id: string; name: string; quantity: number; price: number; line_total: number };
+type UsualItem = { dish_id: string; name: string; quantity: number; price: number; line_total: number };
 export type Usual =
   | { kind: "none"; message: string }
   | {
@@ -124,7 +124,7 @@ export type Profile = {
   default_budget: number | null;
 };
 
-export type LineItem = { dish_id: string; name: string; quantity: number; unit_price: number; line_total: number };
+type LineItem = { dish_id: string; name: string; quantity: number; unit_price: number; line_total: number };
 
 export type Cart = {
   restaurant: { id: string; name: string; city: string; is_open: boolean } | null;
@@ -224,7 +224,7 @@ export function friendlyMessage(error: unknown): string {
 // Turns a failed response into an ApiError. Reads { error, code } or zod's { issues }.
 // logoutOn401: false for a friend's group calls. Their 401 ("you were removed")
 // must never log out a Twiggy account open in the same browser.
-export async function errorFromResponse(response: Response, logoutOn401 = true): Promise<ApiError> {
+async function errorFromResponse(response: Response, logoutOn401 = true): Promise<ApiError> {
   let message = `Request failed (${response.status}).`;
   let code: string | undefined;
   try {
@@ -295,7 +295,7 @@ export const api = {
   startGroup: (restaurantId: string, name: string) =>
     request<{ link_token: string; group: HostGroup }>("POST", "/api/groups", { restaurant_id: restaurantId, name }),
   newGroupLink: (id: string) => request<{ link_token: string; group: HostGroup }>("POST", `/api/groups/${encodeURIComponent(id)}/link`),
-  hostMenu: (id: string) => request<GroupMenu>("GET", `/api/groups/${encodeURIComponent(id)}/menu`),
+  hostMenu: (id: string) => request<GroupMenuData>("GET", `/api/groups/${encodeURIComponent(id)}/menu`),
   hostAddItem: (id: string, dishId: string) =>
     request<HostGroup>("POST", `/api/groups/${encodeURIComponent(id)}/items`, { dish_id: dishId, quantity: 1 }),
   hostSetItem: (id: string, itemId: number, quantity: number) =>
@@ -313,7 +313,7 @@ export const api = {
   joinGroup: (body: { token: string; name: string; diet: Diet; allergens: string[] }) =>
     request<{ group_id: string; member_id: number }>("POST", "/api/join", body, false),
   guestState: () => request<GuestGroup>("GET", "/api/guest/state", undefined, false),
-  guestMenu: () => request<GroupMenu>("GET", "/api/guest/menu", undefined, false),
+  guestMenu: () => request<GroupMenuData>("GET", "/api/guest/menu", undefined, false),
   guestAddItem: (dishId: string) => request<GuestGroup>("POST", "/api/guest/items", { dish_id: dishId, quantity: 1 }, false),
   guestSetItem: (itemId: number, quantity: number) =>
     request<GuestGroup>("PATCH", `/api/guest/items/${itemId}`, { quantity }, false),

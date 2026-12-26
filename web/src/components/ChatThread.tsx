@@ -62,7 +62,8 @@ export function ChatThread({ items, cart, streaming, onSend, onRetry, onPlayAgai
         </ol>
         <UsualCard onSend={onSend} disabled={streaming} />
         <SuggestionCards onSend={onSend} disabled={streaming} />
-        <h3 className="section-label">Try one</h3>
+        <section aria-labelledby="examples-label">
+        <h3 className="section-label" id="examples-label">Try one</h3>
         <ul className="example-prompts">
           {EXAMPLE_PROMPTS.map((prompt) => (
             <li key={prompt.text}>
@@ -73,6 +74,7 @@ export function ChatThread({ items, cart, streaming, onSend, onRetry, onPlayAgai
             </li>
           ))}
         </ul>
+        </section>
       </div>
     );
   }

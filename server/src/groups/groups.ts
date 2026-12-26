@@ -34,8 +34,8 @@ import { normaliseAllergens } from "../profile/normalise.js";
 import { closeMemberStreams, publishGroup } from "./group-events.js";
 
 export const LINK_HOURS = 3;
-export const MAX_PEOPLE = 10;
-export const MAX_NAME = 30;
+const MAX_PEOPLE = 10;
+const MAX_NAME = 30;
 const DELIVERY_FEE = 0;
 const BUDGET_NOTE = "Your personal budget does not apply to group orders.";
 
@@ -410,7 +410,7 @@ export async function removeMember(pool: pg.Pool, userId: number, groupId: strin
 
 // ---------- Friends: look up a link, join, view, menu ----------
 
-export function cleanName(name: string): string {
+function cleanName(name: string): string {
   const cleaned = safeName(name, MAX_NAME);
   if (cleaned === "") throw new HttpError(400, "Please enter a name.", "NAME_REQUIRED");
   return cleaned;

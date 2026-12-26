@@ -11,6 +11,7 @@ type Props = { streaming: boolean; onSend: (text: string) => void; onStop: () =>
 
 export function Composer({ streaming, onSend, onStop, voice }: Props) {
   const [text, setText] = useState("");
+  const [aboutOpen, setAboutOpen] = useState(false); // the privacy text behind "About voice"
 
   function submit(event?: FormEvent) {
     event?.preventDefault();
@@ -96,9 +97,11 @@ export function Composer({ streaming, onSend, onStop, voice }: Props) {
             Stop speaking
           </button>
         )}
+        {/* One compact row: language, "Speak replies", and "About voice". */}
+        <div className="voice-settings">
         {voice.supported && (
           <label className="voice-option small">
-            Voice language
+            Language
             <select value={voice.lang} onChange={(event) => voice.setLang(event.target.value as VoiceLang)}>
               {VOICE_LANGS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -114,7 +117,18 @@ export function Composer({ streaming, onSend, onStop, voice }: Props) {
             Speak replies
           </label>
         )}
-        <p className="muted small voice-note">
+        {/* A real button, so Enter and Space work, and screen readers hear "expanded". */}
+        <button
+          type="button"
+          className="link-button small"
+          aria-expanded={aboutOpen}
+          aria-controls="voice-about"
+          onClick={() => setAboutOpen((open) => !open)}
+        >
+          About voice
+        </button>
+        </div>
+        <p id="voice-about" className="muted small voice-note" hidden={!aboutOpen}>
           {voice.supported
             ? "Some browsers send your speech to their own service to turn it into text. Genie's replies are sent to a speech service to be read aloud. We never store audio."
             : "Voice input is not supported in this browser. Typing works as usual. Genie's replies are sent to a speech service to be read aloud."}

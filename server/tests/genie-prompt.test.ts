@@ -88,7 +88,7 @@ describe("Genie system prompt", () => {
   });
 
   it("uses suggest_dishes for ideas, tells the reason honestly, and never adds an idea by itself", () => {
-    expect(prompt).toContain('When the user asks for ideas ("what should I eat now?", "kuch suggest karo"), call suggest_dishes');
+    expect(prompt).toContain('A request for ideas or a recommendation ("what should I eat now?", "kuch suggest karo", "what is good tonight?") means the user wants you to choose: call suggest_dishes.');
     expect(prompt).toContain("If fits_the_moment is false, do not say the dish suits the time or weather.");
     expect(prompt).toContain("Never add an idea to the cart until the user picks one.");
   });
@@ -113,8 +113,18 @@ describe("Genie system prompt", () => {
     expect(prompt).toContain("give its link: [Group order](#/group).");
   });
 
-  it('"something nice" still gets exactly one question', () => {
-    expect(prompt).toContain('Ask exactly one short question only when there is no clue at all ("something nice")');
+  it("a request with no clue still gets exactly one question", () => {
+    expect(prompt).toContain("Ask exactly one short question only when there is no clue at all");
+  });
+
+  it("a vague request gets one question; only a request for ideas gets suggest_dishes", () => {
+    expect(prompt).toContain("is vague: ask exactly one short question and call no tool.");
+    expect(prompt).toContain("A request for ideas or a recommendation");
+    expect(prompt).toContain("Never answer a vague request with suggestions.");
+  });
+
+  it("when nothing was hidden, gives only the city reason and never mentions allergies", () => {
+    expect(prompt).toContain("Give only that reason: do not mention allergies or diet, because nothing was hidden");
   });
 
   it("an order from a suggestion card matches name, restaurant and price", () => {

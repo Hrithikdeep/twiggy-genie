@@ -14,13 +14,13 @@ import { SYSTEM_PROMPT, withCurrentData } from "./prompt.js";
 import { type Conversation, loadHistory, saveResponseMessages } from "./store.js";
 import { connectToMcp, currentData, type GenieTurn, genieTools } from "./tools.js";
 
-export const MAX_STEPS = 10; // model calls per user message
+const MAX_STEPS = 10; // model calls per user message
 const MAX_RETRIES = 2; // on 429 or a temporary failure (the SDK waits 2s, then 4s)
 
-export type GenieEventName = "text" | "tool_call" | "tool_result" | "cart" | "done" | "error";
-export type Emit = (event: GenieEventName, data: object) => void;
+type GenieEventName = "text" | "tool_call" | "tool_result" | "cart" | "done" | "error";
+type Emit = (event: GenieEventName, data: object) => void;
 
-export type GenieRun = {
+type GenieRun = {
   pool: pg.Pool;
   model: LanguageModel;
   mcpUrl: string;

@@ -9,7 +9,7 @@ import {
   DIETS,
   friendlyMessage,
   type GroupLink,
-  type GroupMenu as Menu,
+  type GroupMenuData,
   type GuestGroup,
   type Order,
 } from "../api.js";
@@ -161,7 +161,7 @@ function JoinForm(props: { token: string; link: GroupLink; onJoined: () => void;
 
 function GuestGroupView(props: { group: GuestGroup; onGroup: (group: GuestGroup) => void; onProblem: (error: unknown) => void }) {
   const { group, onGroup, onProblem } = props;
-  const [menu, setMenu] = useState<Menu | null>(null);
+  const [menu, setMenu] = useState<GroupMenuData | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const closed = isClosed(group);

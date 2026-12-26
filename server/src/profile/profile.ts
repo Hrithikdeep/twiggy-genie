@@ -7,7 +7,7 @@ import { CITIES, normaliseAllergens, normaliseCity } from "./normalise.js";
 export const dietSchema = z.enum(DIETS);
 
 // What a caller gives us (before cleaning).
-export type ProfileInput = {
+type ProfileInput = {
   address?: string;
   city: string;
   lat?: number;
@@ -18,7 +18,7 @@ export type ProfileInput = {
 };
 
 // What we save: city and allergens cleaned, lat/lng always filled.
-export type CleanProfile = {
+type CleanProfile = {
   address: string | null;
   city: string;
   lat: number;

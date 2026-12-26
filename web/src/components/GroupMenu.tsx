@@ -1,13 +1,16 @@
-// A group's menu, marked for the person reading it: Add, or blocked and why.
-import type { GroupMenu as Menu } from "../api.js";
+// A group's menu, marked for the person reading it. Dishes they can order come
+// first; blocked ones are below, with the reason. The price is always in the
+// same column, so the list is easy to scan.
+import type { GroupMenuData } from "../api.js";
+import { allowedFirst } from "../lib/group.js";
 import { VegMark } from "./DishMeta.js";
 
-type Props = { menu: Menu; disabled: boolean; onAdd: (dishId: string) => void };
+type Props = { menu: GroupMenuData; disabled: boolean; onAdd: (dishId: string) => void };
 
 export function GroupMenu({ menu, disabled, onAdd }: Props) {
   return (
     <ul className="group-menu">
-      {menu.dishes.map((dish) => (
+      {allowedFirst(menu.dishes).map((dish) => (
         <li key={dish.id} className={dish.allowed ? undefined : "group-menu-blocked"}>
           <span className="group-menu-name">
             <VegMark type={dish.veg_type} /> {dish.name}
@@ -18,8 +21,9 @@ export function GroupMenu({ menu, disabled, onAdd }: Props) {
               Add<span className="visually-hidden"> {dish.name}</span>
             </button>
           ) : (
-            <span className="group-menu-why small">Blocked: {dish.reasons.join(" ")}</span>
+            <span className="group-menu-tag small">Blocked</span>
           )}
+          {!dish.allowed && <span className="group-menu-why small">{dish.reasons.join(" ")}</span>}
         </li>
       ))}
     </ul>

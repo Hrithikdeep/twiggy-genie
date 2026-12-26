@@ -5,13 +5,13 @@
 // a page load never waits 3 seconds again and again. null = unknown weather.
 import { type WeatherKind, weatherKind } from "./moment.js";
 
-export const OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast";
+const OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast";
 export const WEATHER_TIMEOUT_MS = 3000;
 export const WEATHER_CACHE_MS = 30 * 60 * 1000;
 export const WEATHER_FAILURE_CACHE_MS = 2 * 60 * 1000;
 
 // One point per city (its centre), so one weather answer serves the whole city.
-export const CITY_POINTS: Record<string, { lat: number; lng: number }> = {
+const CITY_POINTS: Record<string, { lat: number; lng: number }> = {
   Bengaluru: { lat: 12.97, lng: 77.59 },
   Mumbai: { lat: 19.08, lng: 72.88 },
   Delhi: { lat: 28.61, lng: 77.21 },

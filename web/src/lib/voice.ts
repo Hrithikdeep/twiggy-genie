@@ -31,7 +31,7 @@ export interface RecognitionLike {
 }
 export type RecognitionCtor = new () => RecognitionLike;
 
-export type VoiceLike = { lang: string; name: string };
+type VoiceLike = { lang: string; name: string };
 export interface UtteranceLike {
   lang: string;
   voice: VoiceLike | null;
@@ -124,7 +124,7 @@ export type VoiceSnapshot = {
   error: string | null;
 };
 
-export type VoiceDeps = {
+type VoiceDeps = {
   Recognition: RecognitionCtor | null;
   synth: SynthLike | null;
   makeUtterance: (text: string) => UtteranceLike;
@@ -138,7 +138,7 @@ export const AUDIO_WAIT_MS = 6000; // the server gives up at 5 s; then the brows
 
 // How a reply was read: our audio, the browser voice, not at all (mic on or
 // nothing to say), or dropped because it was stopped or a newer reply came.
-export type SpokenWith = "audio" | "browser" | "skipped" | "dropped";
+type SpokenWith = "audio" | "browser" | "skipped" | "dropped";
 
 export function createVoice(deps: VoiceDeps) {
   let state: VoiceSnapshot = { listening: false, speaking: false, heard: "", error: null };
@@ -303,5 +303,3 @@ export function createVoice(deps: VoiceDeps) {
 
   return { start, finish, cancel, speak, speakReply, stopSpeaking, setBusy, clearError, snapshot: () => state };
 }
-
-export type VoiceController = ReturnType<typeof createVoice>;

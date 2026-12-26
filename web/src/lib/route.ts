@@ -31,7 +31,3 @@ export function useRoute(): Route {
   }, []);
   return route;
 }
-
-export function goTo(route: Route): void {
-  window.location.hash = `#/${route}`;
-}

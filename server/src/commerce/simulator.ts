@@ -15,7 +15,7 @@ export const STEPS = [
 ];
 
 // SIMULATOR_SPEED=10 makes everything 10 times faster. Default 1.
-export function simulatorSpeed(): number {
+function simulatorSpeed(): number {
   const speed = Number(process.env.SIMULATOR_SPEED);
   return speed > 0 ? speed : 1;
 }

@@ -1,7 +1,7 @@
 // Live updates for group order pages, in this process. A change only says
 // "group X is now at version N". Each page then fetches its own view with its
 // own login, so nobody is ever pushed data they may not see.
-export type GroupListener = {
+type GroupListener = {
   memberId: number | null; // null = the host's page
   changed: (version: number) => void;
   removed: () => void; // this person was removed: the page must stop

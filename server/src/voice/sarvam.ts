@@ -8,7 +8,6 @@ import type { SpeechLang } from "./speech-text.js";
 export const SARVAM_URL = "https://api.sarvam.ai/text-to-speech";
 export const SARVAM_MODEL = "bulbul:v4-flash"; // the newest model; without "model" the API uses v3
 export const SARVAM_SPEAKER = "ishita_enhi_customer"; // English-Hindi mixed persona: one voice for both
-export const RUPEES_PER_1000_CHARS = 2; // bulbul:v4-flash, pay as you go, without GST
 
 // Turns text into mp3 bytes. Tests pass a fake one.
 export type TextToSpeech = (text: string, lang: SpeechLang, signal: AbortSignal) => Promise<Buffer>;
@@ -28,7 +27,7 @@ export function voiceError(code: string): HttpError {
 
 // Sarvam text to speech. The key is read on every call, so a server started
 // without it answers VOICE_NOT_CONFIGURED instead of crashing.
-export function sarvamSpeech(speaker: string = SARVAM_SPEAKER): TextToSpeech {
+export function sarvamSpeech(): TextToSpeech {
   return async (text, lang, signal) => {
     const apiKey = process.env.SARVAM_API_KEY;
     if (!apiKey) throw voiceError("VOICE_NOT_CONFIGURED");
@@ -38,7 +37,7 @@ export function sarvamSpeech(speaker: string = SARVAM_SPEAKER): TextToSpeech {
       response = await fetch(SARVAM_URL, {
         method: "POST",
         headers: { "api-subscription-key": apiKey, "content-type": "application/json" },
-        body: JSON.stringify({ text, language_code: lang, model: SARVAM_MODEL, speaker, output_audio_codec: "mp3" }),
+        body: JSON.stringify({ text, language_code: lang, model: SARVAM_MODEL, speaker: SARVAM_SPEAKER, output_audio_codec: "mp3" }),
         signal,
       });
     } catch {

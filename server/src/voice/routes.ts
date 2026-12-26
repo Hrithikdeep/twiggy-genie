@@ -11,9 +11,9 @@ import { HttpError } from "../http/errors.js";
 import { sarvamSpeech, type TextToSpeech, voiceError } from "./sarvam.js";
 import { speakableText, speechLanguage } from "./speech-text.js";
 
-export const VOICE_RATE_LIMIT = 30; // plays per user per 10 minutes ("Play again" counts too)
-export const VOICE_TIMEOUT_MS = 5000; // then the browser voice reads the reply
-export const MAX_SPOKEN_CHARS = 1000; // Genie's replies are short; longer ones use the browser voice
+const VOICE_RATE_LIMIT = 30; // plays per user per 10 minutes ("Play again" counts too)
+const VOICE_TIMEOUT_MS = 5000; // then the browser voice reads the reply
+const MAX_SPOKEN_CHARS = 1000; // Genie's replies are short; longer ones use the browser voice
 const CACHE_SIZE = 50; // recent audio, so "Play again" does not pay twice
 
 export type VoiceOptions = {

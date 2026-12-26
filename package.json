@@ -14,10 +14,10 @@
     "typecheck": "tsc -p server/tsconfig.json --noEmit && tsc -p server/tests/tsconfig.json && tsc -p web/tsconfig.json && tsc -p evals/tsconfig.json",
     "db:migrate": "tsx --env-file-if-exists=.env server/src/scripts/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env server/src/scripts/seed.ts",
-    "genie:try": "tsx server/src/scripts/genie-try.ts",
+    "db:migrate:prod": "node --env-file-if-exists=.env dist/server/scripts/migrate.js",
+    "db:seed:prod": "node --env-file-if-exists=.env dist/server/scripts/seed.js",
     "evals": "tsx evals/run.ts",
-    "evals:timing": "tsx evals/timing.ts",
-    "voice:samples": "tsx --env-file-if-exists=.env server/src/scripts/voice-samples.ts"
+    "evals:timing": "tsx evals/timing.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.149",

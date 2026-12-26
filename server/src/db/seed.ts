@@ -77,7 +77,7 @@ function asRow(value: unknown, where: string): Row {
 
 // ---------- Row validators ----------
 
-export function validateRestaurant(value: unknown, index: number): Restaurant {
+function validateRestaurant(value: unknown, index: number): Restaurant {
   const where = `restaurants[${index}]`;
   const row = asRow(value, where);
 

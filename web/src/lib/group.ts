@@ -1,5 +1,5 @@
 // Small pure helpers for the group order pages.
-import type { Diet, GroupItem, GroupStatus, OrderStatus } from "../api.js";
+import { type Diet, DIETS, type GroupItem, type GroupMenuData, type GroupStatus, type OrderStatus } from "../api.js";
 import { isFinal } from "./order-status.js";
 
 // Clear words for each state a link or a friend can be in.
@@ -38,9 +38,16 @@ export function byPerson<I extends GroupItem>(members: { id: number; name: strin
   });
 }
 
-// "veg · no peanut, tree nut" (only the host sees other people's rules).
+// "Veg · no peanut, tree nut" (only the host sees other people's rules).
+// The same diet words as everywhere else: "Non-veg", never "nonveg".
 export function rulesLabel(diet: Diet | null, allergens: string[]): string {
-  const parts = [diet ?? "diet not set"];
+  const parts = [DIETS.find((option) => option.value === diet)?.label ?? "Diet not set"];
   if (allergens.length > 0) parts.push(`no ${allergens.map((a) => a.replace(/_/g, " ")).join(", ")}`);
   return parts.join(" · ");
+}
+
+// The dishes a person can order first, the blocked ones below. Each part keeps
+// the server's order (by name).
+export function allowedFirst(dishes: GroupMenuData["dishes"]): GroupMenuData["dishes"] {
+  return [...dishes.filter((dish) => dish.allowed), ...dishes.filter((dish) => !dish.allowed)];
 }

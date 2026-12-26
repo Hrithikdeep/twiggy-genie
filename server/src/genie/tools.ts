@@ -27,7 +27,7 @@ const CHAT_RULE_TOOLS = new Set([
 const CART_TOOLS = new Set(["add_to_cart", "update_cart_item"]);
 
 export type ToolError = { code: string; message: string; details?: unknown };
-export type ToolOutcome = { ok: true; data: Record<string, unknown> } | { ok: false; error: ToolError };
+type ToolOutcome = { ok: true; data: Record<string, unknown> } | { ok: false; error: ToolError };
 
 // Everything a tool call needs to know about the current chat message.
 export type GenieTurn = {
@@ -51,7 +51,7 @@ export async function connectToMcp(url: string, token: string): Promise<Client> 
 type McpResult = { isError?: boolean; content?: { type: string; text?: string }[]; structuredContent?: unknown };
 
 // Calls one MCP tool. Our server sends errors as JSON text: { code, message, details }.
-export async function callMcpTool(client: Client, name: string, args: Record<string, unknown>): Promise<ToolOutcome> {
+async function callMcpTool(client: Client, name: string, args: Record<string, unknown>): Promise<ToolOutcome> {
   const result = (await client.callTool({ name, arguments: args })) as McpResult;
   const text = result.content?.[0]?.text ?? "";
   if (!result.isError) {
@@ -82,7 +82,7 @@ export async function genieTools(turn: GenieTurn): Promise<ToolSet> {
 }
 
 // One tool call from the model. The result (or { error }) goes back to the model.
-export async function runGenieTool(turn: GenieTurn, name: string, input: Record<string, unknown>): Promise<object> {
+async function runGenieTool(turn: GenieTurn, name: string, input: Record<string, unknown>): Promise<object> {
   const { pool, conversation } = turn;
   let args = { ...input };
 
@@ -129,7 +129,7 @@ export async function runGenieTool(turn: GenieTurn, name: string, input: Record<
 }
 
 // The cart through MCP. undefined when it could not be read (read again next time).
-export async function readCart(turn: GenieTurn): Promise<object | undefined> {
+async function readCart(turn: GenieTurn): Promise<object | undefined> {
   const cart = await callMcpTool(turn.client, "view_cart", {});
   return cart.ok ? cart.data : undefined;
 }
@@ -146,7 +146,7 @@ export async function currentData(turn: GenieTurn): Promise<object> {
   return {
     profile,
     said_in_this_chat: { diet: turn.conversation.diet, avoid_allergens: turn.conversation.avoid_allergens },
-    // Numbers in the latest message, each with its food words ("do chicken biryani" -> 2).
+    // Numbers in the latest message, each with its food words ("teen masala dosa" -> 3).
     said_in_latest_message: { quantities: quantitiesInMessage(turn.message) },
     // Named so the model never adds a dish it just added a second time.
     cart_right_now: cart ?? { error: { code: "CART_UNAVAILABLE", message: "The cart could not be read." } },

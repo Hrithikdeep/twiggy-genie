@@ -7,7 +7,7 @@
 import type { Order } from "../api.js";
 import { isFinal, newerOrder } from "./order-status.js";
 
-export const RECONNECT_WAITS_MS = [1_000, 2_000, 4_000, 8_000, 16_000, 30_000];
+const RECONNECT_WAITS_MS = [1_000, 2_000, 4_000, 8_000, 16_000, 30_000];
 export const FALLBACK_POLL_MS = 15_000;
 
 // The parts of the browser's EventSource we use (tests pass a fake one).
@@ -16,7 +16,7 @@ export type EventSourceLike = {
   close(): void;
 };
 
-export type StreamDeps = {
+type StreamDeps = {
   openEventSource: (url: string) => EventSourceLike;
   fetchOrder: (id: string) => Promise<Order>;
 };
@@ -104,5 +104,3 @@ export function createOrderStream(deps: StreamDeps) {
     },
   };
 }
-
-export type OrderStream = ReturnType<typeof createOrderStream>;

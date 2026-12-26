@@ -8,11 +8,12 @@ import { Router } from "express";
 import type pg from "pg";
 import { currentUserId, requireUser } from "../auth/require-user.js";
 import { HttpError } from "../http/errors.js";
+import { trackStream } from "../http/live-streams.js";
 import { type LiveOrder, listenerCount, subscribeToOrders } from "./order-events.js";
 import { readOrder } from "./order-read.js";
 
-export const MAX_STREAMS_PER_USER = 5; // a few tabs is fine; more is a bug or abuse
-export const HEARTBEAT_MS = 25_000;
+const MAX_STREAMS_PER_USER = 5; // a few tabs is fine; more is a bug or abuse
+const HEARTBEAT_MS = 25_000;
 
 export type EventOptions = { heartbeatMs?: number; maxStreams?: number };
 
@@ -32,6 +33,7 @@ export function eventRoutes(pool: pg.Pool, options: EventOptions = {}): Router {
       "X-Accel-Buffering": "no", // proxies: send each event right away
     });
     res.flushHeaders();
+    trackStream(res); // a shutdown closes it first
 
     let open = true;
     const send = (order: LiveOrder) => {

@@ -10,7 +10,7 @@ export type SafetyRules = {
   allergens: string[];
 };
 
-export type CheckedDish = {
+type CheckedDish = {
   name: string;
   veg_type: string;
   jain_friendly: boolean;

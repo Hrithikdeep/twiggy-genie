@@ -32,7 +32,7 @@ export async function requireUserLocation(db: Db, userId: number): Promise<UserL
 }
 
 // The user's safety and money rules, from their profile.
-export type UserRules = {
+type UserRules = {
   diet: Diet | null; // null = not set yet
   allergens: string[]; // already normalised when the profile was saved
   defaultBudget: number | null;

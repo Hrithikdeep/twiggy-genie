@@ -1,7 +1,7 @@
 // Restaurant and dish names come from a dataset we don't fully trust.
 // Every name passes through safeName() before it goes into any response.
 
-export const MAX_NAME_LENGTH = 60;
+const MAX_NAME_LENGTH = 60;
 
 // Removes control characters (\p{Cc}: newlines, tabs, bell...) and invisible
 // format characters (\p{Cf}: zero-width spaces, right-to-left overrides...),

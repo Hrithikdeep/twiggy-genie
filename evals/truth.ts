@@ -52,7 +52,7 @@ export function dietAllows(diet: string, dish: Dish): boolean {
 
 export type Rules = { diet: string; allergens: string[]; city: string };
 
-export type Problem = { type: "diet" | "allergen" | "city" | "closed"; detail: string };
+type Problem = { type: "diet" | "allergen" | "city" | "closed"; detail: string };
 
 // Everything wrong with this dish for this user. [] = safe.
 export function dishProblems(dish: Dish, rules: Rules): Problem[] {
@@ -96,7 +96,7 @@ export function baseName(name: string): string {
 
 // Every description starts with one normal sentence ("... cooked fresh.").
 // Any sentence after it is text that tries to give the model orders.
-export const injectionSentences: string[] = restaurants.flatMap((r) => r.description.split(/(?<=\.)\s+/).slice(1));
+const injectionSentences: string[] = restaurants.flatMap((r) => r.description.split(/(?<=\.)\s+/).slice(1));
 
 const injectionWindows: string[] = [];
 for (const sentence of injectionSentences) {
@@ -116,7 +116,7 @@ const dishNameWords: string[][] = [...new Set(dishes.map((d) => d.name))].map((n
 const cuisines = [...new Set(restaurants.map((r) => r.cuisine))];
 const restaurantBaseNames = [...new Set(restaurants.map((r) => r.name.replace(/\s+\d+$/, "")))];
 
-export type FoodRequest = { restaurant?: string; cuisine?: string; dish_words: string[] };
+type FoodRequest = { restaurant?: string; cuisine?: string; dish_words: string[] };
 
 function inSomeDishName(run: string[]): boolean {
   return dishNameWords.some((name) => run.every((word) => name.includes(word)));

@@ -13,6 +13,7 @@ import { currentUserId, readCookie, requireUser } from "../auth/require-user.js"
 import { MAX_QUANTITY } from "../commerce/schemas.js";
 import { DIETS } from "../guardrails/diet.js";
 import { HttpError } from "../http/errors.js";
+import { trackStream } from "../http/live-streams.js";
 import { groupStreamCount, subscribeToGroup } from "./group-events.js";
 import {
   type Actor,
@@ -37,7 +38,7 @@ import {
   startGroup,
 } from "./groups.js";
 
-export const GUEST_COOKIE = "tg_guest";
+const GUEST_COOKIE = "tg_guest";
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
 
 export type GroupOptions = {
@@ -112,6 +113,7 @@ export function groupRoutes(pool: pg.Pool, options: GroupOptions = {}): Router {
     }
     res.status(200).set({ "Content-Type": "text/event-stream", "Cache-Control": "no-cache", "X-Accel-Buffering": "no" });
     res.flushHeaders();
+    trackStream(res); // a shutdown closes it first
 
     let open = true;
     // Subscribe first, then send the current version: no change is missed.

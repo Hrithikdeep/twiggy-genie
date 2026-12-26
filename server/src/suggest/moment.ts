@@ -2,7 +2,7 @@
 // the weather kind, and a small table that turns both into cuisines and a
 // spice preference. Pure functions, so they are easy to test.
 
-export type Meal = "breakfast" | "lunch" | "evening snack" | "dinner" | "late night";
+type Meal = "breakfast" | "lunch" | "evening snack" | "dinner" | "late night";
 export type WeatherKind = "rain" | "hot" | "cold" | "normal";
 export type Spice = "spicy" | "mild" | "any";
 
@@ -33,8 +33,8 @@ export function mealAt(now: Date): Meal {
 
 // WMO weather codes (Open-Meteo docs): 51-67 drizzle and rain, 80-82 rain
 // showers, 95-99 thunderstorm. The first match wins: rain, hot, cold, normal.
-export const HOT_FEELS_LIKE_C = 33;
-export const COLD_FEELS_LIKE_C = 18;
+const HOT_FEELS_LIKE_C = 33;
+const COLD_FEELS_LIKE_C = 18;
 
 export function weatherKind(weatherCode: number, precipitationMm: number, feelsLikeC: number): WeatherKind {
   const rainyCode = (weatherCode >= 51 && weatherCode <= 67) || (weatherCode >= 80 && weatherCode <= 82) || weatherCode >= 95;
@@ -44,7 +44,7 @@ export function weatherKind(weatherCode: number, precipitationMm: number, feelsL
   return "normal";
 }
 
-export type Rule = { cuisines: string[]; spice: Spice };
+type Rule = { cuisines: string[]; spice: Spice };
 
 // The rule table. Cuisines in order of preference. spicy = spice 3 or more,
 // mild = spice 2 or less. "normal" is also used when the weather is unknown.

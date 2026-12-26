@@ -2,14 +2,14 @@
 import { toSearchWords } from "../commerce/text-match.js";
 import { DISH_ALLERGENS } from "../db/seed.js";
 
-export type AllergenDish = { name: string; allergens: string[] };
+type AllergenDish = { name: string; allergens: string[] };
 
 // Words that say nothing about the food itself ("fish oil" -> "fish").
 // toSearchWords has already dropped a final "s", so "seeds" is "seed" here.
 const FILLER_WORDS = new Set(["oil", "seed", "sauce", "powder", "allergy", "allergie", "and", "the"]);
 
 // Our data tracks only these 7 allergens on each dish.
-export function isTracked(allergen: string): boolean {
+function isTracked(allergen: string): boolean {
   return DISH_ALLERGENS.includes(allergen);
 }
 

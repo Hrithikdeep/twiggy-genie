@@ -4,7 +4,7 @@ import type pg from "pg";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
-import { apiClient, newUser } from "./commerce-helpers.js";
+import { apiClient } from "./commerce-helpers.js";
 import { prepareTestDatabase } from "./test-db.js";
 
 type DataDish = { id: string; restaurant_id: string; name: string; veg_type: string; jain_friendly: boolean; allergens: string[] };

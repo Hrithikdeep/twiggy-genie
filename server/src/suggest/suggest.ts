@@ -97,5 +97,3 @@ export async function suggestDishes(db: Db, userId: number, chat: ChatRules = {}
     })),
   };
 }
-
-export type SuggestResult = Awaited<ReturnType<typeof suggestDishes>>;

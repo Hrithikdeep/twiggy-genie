@@ -50,7 +50,7 @@ export type LatestPreview = {
   extra_asked_turn: number | null;
 };
 
-export type PlaceOrderAttempt = {
+type PlaceOrderAttempt = {
   latest: LatestPreview | null; // the newest preview of this conversation
   turn: number; // the current user message's turn
   message: string; // the current user message
